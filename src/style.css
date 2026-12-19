@@ -297,6 +297,10 @@ dialog:has(#chat-log) .dialog-head {margin-bottom:0}
 .chat-topics {display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}
 .chat-topics button {padding:7px 11px;border-radius:18px;border:1px solid #dadce0;font-size:.81rem;font-weight:500}
 .chat-topics button:is(:hover,:focus-visible) {color:var(--deep);border-color:#efabb1;background:var(--soft)}
+.manager-choice {display:flex;gap:10px;margin:14px 0 12px}
+.manager-choice button {flex:1;min-height:44px;padding:8px 10px;border-radius:8px;font-size:.9rem;font-weight:600}
+#wait-manager {flex:1.35;border:1px solid #caced4}
+#wait-manager:is(:hover,:focus-visible) {background:var(--pale);border-color:#90949e}
 #chat-form {display:flex;align-items:center;border:1px solid #bbbfc5;padding:4px;border-radius:10px}
 #chat-form:focus-within {border-color:var(--action);box-shadow:0 0 0 2px var(--soft)}
 #manager-message {min-width:0;flex:1;padding:9px 8px;font-size:1rem;border:0;outline:none;background:none}

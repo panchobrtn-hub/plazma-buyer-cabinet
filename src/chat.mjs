@@ -2,11 +2,12 @@ import { checkoutQuote } from './delivery.mjs';
 
 const money = value => (value / 100).toLocaleString('ru-RU') + ' ₽';
 const initialQuestion = 'Уточнить по заказу';
+const unknownDelay = 'Причина задержки и срок ответа пока не указаны.';
 
 function reason(item) {
   const why = item.pendingReason?.trim();
   const when = item.expectedReplyAt?.trim();
-  if (!why && !when) return 'Причина задержки и срок ответа пока не указаны.';
+  if (!why && !when) return unknownDelay;
   return [why || 'Причина задержки не указана.', when ? 'Ответ ожидается ' + when + '.' : 'Срок ответа не указан.'].join(' ');
 }
 
@@ -32,36 +33,66 @@ function progress(order) {
   return result.join('\n\n');
 }
 
-// Локальный бот использует всю заявку на выбранном этапе, независимо от фильтров таблицы.
-export function orderReply(order, methodId, question) {
-  const text = question.toLowerCase().replaceAll('ё','е');
-  if (/подбор|подобр|причин|почему|задерж|ожида|тройник|без цены/.test(text)) return progress(order);
-  if (/достав|получить товар|сдэк|самовывоз/.test(text)) {
+// Общая сводка нужна только для вопроса о состоянии заявки.
+function topicReply(order, methodId, text) {
+  if (text === initialQuestion.toLowerCase() ||
+      /^(что в подборе|что (уже )?подобрано|что (с|со) (моим )?заказом|(какой )?статус( заказа| заявки)?|сколько (позиций )?подобрано|подбор товаров)$/.test(text)) {
+    return progress(order);
+  }
+  // Одного упоминания темы недостаточно. Например, вопрос о смене адреса
+  // нельзя закрыть сообщением о стоимости доставки.
+  if (/^(доставка|сдэк|самовывоз|как получить товар|что с доставкой|сколько стоит доставка|стоимость доставки|(какой )?(способ|срок) доставки|когда (будет )?доставка)$/.test(text)) {
     const quote = checkoutQuote(order, methodId);
     if (!quote) return 'Способ доставки можно выбрать, когда появятся подобранные товары.';
     const { method } = quote;
     return method.name + ' — ' + (method.feeKopecks ? money(method.feeKopecks) : 'бесплатно') +
       '. ' + (method.eta ? 'В пути ' + method.eta + ' после отгрузки.' : 'Забрать товары можно после уведомления о готовности.');
   }
-  if (/отгруз|когда отправ/.test(text) && order.shippingGroups.length) {
+  if (/^(отгрузка|(какие )?сроки отгрузки|(какой )?срок отгрузки|когда (будет )?отгрузка|когда (отправите|отгрузите)( заказ| товар| товары)?)$/.test(text) && order.shippingGroups.length) {
     return order.shippingGroups.map(group => 'Позиции № ' + group.itemIds.join(', ') + ' — ' +
       (group.shippingEta?.replace('-', '–') || 'срок уточняется') + '.').join('\n') +
       (order.processedCount < order.totalCount ? '\nПо остальным товарам срок пока неизвестен.' : '');
   }
-  if (/счет|оплат|сумм|стоимост|сколько платить/.test(text)) {
+  if (/^(счет( и оплата)?|оплата|что (со счетом|с оплатой)|статус оплаты|оплачен ли счет|счет оплачен|какая сумма( счета| заказа)?|сумма( счета| заказа)?|стоимость заказа|сколько (платить|к оплате|стоит заказ))$/.test(text)) {
     if (!order.invoice) return 'Счёт пока не выставлен. ' + (order.processedCount
       ? 'Выберите доставку и нажмите «Запросить счёт».' : 'Дождитесь первых предложений.');
     const quote = checkoutQuote(order, methodId);
     return 'Счёт № ' + order.invoice.number + ' на ' + money(quote.amount) +
       (order.paymentStatus === 'paid' ? ' оплачен.' : ' пока не оплачен.') + ' Способ получения — ' + quote.method.name + '.';
   }
-  if (/заказ|заявк|статус|когда|товар|срок|позиц/.test(text)) return progress(order);
-  return 'Я могу уточнить статус подбора, сумму счёта, доставку и сроки отгрузки. Выберите тему ниже.';
+  return null;
+}
+
+export function chatTurn(order, methodId, question, awaitingChoice = false) {
+  const text = question.trim().toLowerCase().replaceAll('ё','е').replace(/[.!?…]+$/u,'').trim().replace(/\s+/g,' ');
+  if (awaitingChoice && /^(да|да,? позовите|позовите)$/.test(text)) {
+    return {answer: 'Демо. В рабочем кабинете менеджер увидит ваш вопрос по заявке № ' + order.number +
+      ' и сможет ответить здесь. Запрос не отправлен.'};
+  }
+  if (awaitingChoice && /^(нет(,? подожду)?|подожду)$/.test(text)) {
+    return {answer: 'Хорошо, менеджера не вызываем. Вы можете вернуться к вопросу в любой момент.'};
+  }
+  const answer = topicReply(order,methodId,text);
+  if (answer) return {answer};
+  const waiting = order.items.filter(item => item.status === 'pending');
+  const known = waiting.filter(item => item.pendingReason?.trim() || item.expectedReplyAt?.trim());
+  const details = known.length
+    ? known.map(item => (waiting.length > 1 ? item.clientName + ' — ' : '') + reason(item)).join('\n')
+    : unknownDelay;
+  return {answer: details + '\n\nПозвать менеджера?', offerManager: true};
+}
+
+export function orderReply(order, methodId, question) {
+  return chatTurn(order, methodId, question).answer;
 }
 
 export function openChat({ order, methodId, show, icon, history }) {
   show('Чат по заказу', `<small class="chat-info">Заявка № ${order.number} · Отвечает бот</small>
     <div id="chat-log" role="log" aria-label="Переписка по заказу" tabindex="0"></div>
+    <div class="manager-choice" role="group" aria-label="Позвать менеджера?" hidden>
+      <button type="button" class="primary" id="invite-manager">Да</button>
+      <button type="button" id="wait-manager">Нет, подожду</button>
+    </div>
     <div class="chat-topics">${['Что в подборе?', 'Счёт и оплата', 'Отгрузка', 'Доставка'].map(topic =>
       '<button type="button">' + topic + '</button>').join('')}</div>
     <form id="chat-form">
@@ -72,6 +103,8 @@ export function openChat({ order, methodId, show, icon, history }) {
   const log = document.getElementById('chat-log');
   const input = document.getElementById('manager-message');
   const send = document.getElementById('send-message');
+  const choices = document.querySelector('.manager-choice');
+  const topics = document.querySelector('.chat-topics');
   function bubble(className, text) {
     const el = document.createElement('div');
     el.className = className;
@@ -81,16 +114,20 @@ export function openChat({ order, methodId, show, icon, history }) {
   function render() {
     log.replaceChildren();
     bubble('bot-reply', 'Здравствуйте! Я помогу проверить, что уже подобрано, что вошло в счёт и когда ждать отгрузку.');
-    for (const [question,answer] of history) {
+    for (const {question,answer} of history) {
       bubble('chat-question',question);
       bubble('bot-reply',answer);
     }
+    const offered = Boolean(history.at(-1)?.offerManager);
+    choices.hidden = !offered;
+    topics.hidden = offered;
     log.scrollTop = log.scrollHeight;
   }
   function ask(text) {
     const question = text.trim();
     if (!question) return;
-    history.push([question, orderReply(order,methodId,question)]);
+    const turn = chatTurn(order,methodId,question,history.at(-1)?.offerManager);
+    history.push({question,...turn});
     if (history.length > 12) history.shift();
     render();
     input.value = '';
@@ -103,6 +140,9 @@ export function openChat({ order, methodId, show, icon, history }) {
     event.preventDefault();
     ask(input.value);
   };
-  for (const button of document.querySelectorAll('.chat-topics button')) button.onclick = () => ask(button.textContent);
+  for (const button of topics.querySelectorAll('button')) button.onclick = () => ask(button.textContent);
+  for (const button of choices.querySelectorAll('button')) button.onclick = () => {
+    if (!choices.hidden) ask(button.textContent);
+  };
   render();
 }

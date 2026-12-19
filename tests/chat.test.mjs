@@ -1,11 +1,46 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { orderReply } from '../src/chat.mjs';
+import { chatTurn, orderReply } from '../src/chat.mjs';
 import { issueSelection, paidDemo } from '../src/delivery.mjs';
 import { projectOrder } from '../src/order.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json', import.meta.url)));
+
+test('Вопрос о сроке или незнакомая реплика дают выбор без повторной сводки', () => {
+  for (const view of [projectOrder(order), projectOrder(order,'selecting'), paidDemo(projectOrder(order))]) {
+    for (const question of ['Когда будет известен срок?', 'Когда будет известен срок отгрузки тройника?',
+      'Почему задержка?', 'Сколько ещё ждать?', 'Уточните, кто ведёт мою заявку', 'Нужен специалист',
+      'Можно изменить адрес доставки?', 'Можете переоформить счёт?', 'Почему переносится отгрузка?']) {
+      assert.deepEqual(chatTurn(view,'cdek',question), {
+        answer:'Причина задержки и срок ответа пока не указаны.\n\nПозвать менеджера?',offerManager:true
+      });
+    }
+  }
+});
+
+test('Доступные сведения о сроке не заменяются заглушкой, готовые темы работают', () => {
+  const view = projectOrder(order);
+  view.items.at(-1).expectedReplyAt = '22 декабря до 15:30';
+  const turn = chatTurn(view,'pickup','А когда станет известна цена?');
+  assert.match(turn.answer,/22 декабря до 15:30/);
+  assert.doesNotMatch(turn.answer,/9 из 10|пока не указаны/);
+  for (const topic of ['Уточнить по заказу','Что в подборе?','Счёт и оплата','Отгрузка','Доставка']) {
+    assert.ok(!chatTurn(view,'pickup',topic).offerManager);
+  }
+});
+
+test('Выбор менеджера действует только после вопроса бота, заявка не меняется', () => {
+  const view = projectOrder(order);
+  const before = structuredClone(view);
+  for (const message of ['Да','Нет, подожду']) {
+    const turn = chatTurn(view,'pickup',message,true);
+    assert.ok(!turn.offerManager);
+    assert.match(turn.answer,message==='Да' ? /Демо.*853933.*не отправлен/ : /менеджера не вызываем/);
+    assert.doesNotMatch(chatTurn(view,'pickup',message).answer,/запрос не отправлен|менеджера не вызываем/i);
+  }
+  assert.deepEqual(view,before);
+});
 
 function reply(view, message = 'Уточнить по заказу', method = 'pickup') {
   const before = structuredClone(view);
