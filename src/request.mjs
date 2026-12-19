@@ -109,7 +109,11 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           <p>Для фото, сканов и рукописных заявок есть проверенные на практике инструменты. В демо они не подключены. Документ не отправлен. Введите позиции вручную или посмотрите пример проверки.</p>
         </div>
         <button class="add-request" id="manual-items">${icon('plus')}Ввести вручную</button>
-        ${exampleButtons}</div>`);
+        ${exampleButtons}
+        ${parent ? `<aside class="developer-comment">
+          <strong class="developer-label">Комментарий разработчика</strong>
+          Если часть заказа уже оплачена, нужно уточнить, как учитывать новые позиции и выставлять счёт. Возможно, для них достаточно создать отдельную заявку.
+        </aside>` : ''}</div>`);
       if (parent) {
         attachNotice('buy-on-site','shop-notice','close-shop-notice','Купить на сайте',
           'В рабочей версии покупатель перейдет в каталог магазина и сможет добавить выбранные товары в эту заявку.');

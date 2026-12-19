@@ -37,7 +37,6 @@
       </div>
       <button class="head-action" id="payer" aria-label="Реквизиты покупателя"><span data-icon="user"></span><span>Реквизиты</span></button>
       <button class="head-action" id="news" aria-haspopup="dialog" aria-label="Уведомления по заявке" disabled><span data-icon="bell"></span><span>Уведомления</span></button>
-      <button class="head-action" id="print" aria-label="Печать заявки"><span data-icon="print"></span><span>Печать заявки</span></button>
       <button class="head-action" id="orders" aria-label="Мои заказы" title="Мои заказы" aria-haspopup="dialog" disabled><span data-icon="orders"></span><span>Мои заказы</span></button>
     </div>
   </header>
@@ -47,7 +46,13 @@
     <div id="cabinet" hidden>
       <div class="heading">
         <div>
-          <h1 id="title"></h1>
+          <div class="request-title">
+            <h1 id="title"></h1>
+            <div class="hint-anchor">
+              <button id="print" aria-label="Печать заявки" aria-describedby="print-hint"><span data-icon="print"></span></button>
+              <span id="print-hint" role="tooltip" hidden></span>
+            </div>
+          </div>
           <button class="customer" id="buyer"><span id="buyer-name"></span><span data-icon="next"></span></button>
         </div>
         <div class="demo-panel">
@@ -56,7 +61,10 @@
         </div>
         <div class="order-actions">
           <button id="start-request" aria-haspopup="dialog"><span data-icon="plus"></span>Новая заявка</button>
-          <button id="manager" aria-haspopup="dialog"><span data-icon="chat"></span>Чат по заказу</button>
+          <div class="hint-anchor">
+            <button id="manager" aria-haspopup="dialog" aria-describedby="manager-hint"><span data-icon="chat"></span>Чат по заказу</button>
+            <span id="manager-hint" role="tooltip" hidden></span>
+          </div>
         </div>
       </div>
       <div id="overview"></div>
@@ -64,7 +72,10 @@
         <div class="section-head">
           <div class="goods-heading">
             <h2 id="goods-title">Состав заявки</h2>
-            <button id="add-items" class="add-request" aria-haspopup="dialog"><span data-icon="plus"></span>Добавить позиции</button>
+            <div class="hint-anchor">
+              <button id="add-items" class="add-request" aria-haspopup="dialog" aria-describedby="add-items-hint"><span data-icon="plus"></span>Добавить позиции</button>
+              <span id="add-items-hint" role="tooltip" hidden></span>
+            </div>
           </div>
           <div class="eta"><span data-icon="truck"></span>
             <select aria-label="Срок отгрузки после оплаты" id="eta"></select><span data-icon="down"></span>

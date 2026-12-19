@@ -475,6 +475,28 @@ $('print').onclick = ()=>{ finishInvoicePrint(); window.print(); };
 $('store').onclick = () => show('В магазин', '<p>Здесь будет переход на главную страницу магазина «Плазма Онлайн».</p>');
 $('payer').onclick = $('buyer').onclick = ()=>{if (view) details();};
 $('demo').onclick = demo;
+for (const anchor of document.querySelectorAll('.hint-anchor')) {
+  const button = anchor.querySelector('button');
+  const hint = anchor.querySelector('[role="tooltip"]');
+  hint.textContent = 'Дополнительное предложение разработчика';
+  function reveal() {
+    const rect = anchor.getBoundingClientRect();
+    const bounds = anchor.closest('.wrap').getBoundingClientRect();
+    hint.hidden = false;
+    hint.classList.toggle('below',rect.top < hint.offsetHeight + 12);
+    const center = rect.left + (rect.width - hint.offsetWidth) / 2;
+    const left = Math.max(bounds.left+1,Math.min(center,bounds.right - hint.offsetWidth - 1));
+    hint.style.left = (left - rect.left) + 'px';
+  }
+  function dismiss() { hint.hidden = true; }
+  anchor.onpointerenter = event => { if (event.pointerType !== 'touch') reveal(); };
+  anchor.onpointerleave = dismiss;
+  button.onfocus = () => { if (button.matches(':focus-visible')) reveal(); };
+  button.onblur = dismiss;
+  button.addEventListener('click',dismiss);
+  document.addEventListener('keydown',event => { if (event.key === 'Escape') dismiss(); });
+  window.addEventListener('resize',dismiss);
+}
 $('manager').onclick = () => openChat({order:view,methodId:delivery.id,show,icon,history:chatHistory});
 $('news').onclick = notifications;
 const requests = createRequestImport({show,dialog,icon,safe,orders:() => $('orders').click()});

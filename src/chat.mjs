@@ -125,10 +125,13 @@ export function openChat({ order, methodId, show, icon, history }) {
       bubble('chat-question',question);
       const reply = bubble('bot-reply',answer);
       if (supportNotice) {
-        reply.classList.add('support-notice');
+        reply.classList.add('support-notice','developer-comment');
+        const label = document.createElement('span');
+        label.className = 'developer-label';
+        label.textContent = 'Комментарий разработчика';
         const heading = document.createElement('strong');
         heading.textContent = 'Данный раздел детально не прорабатывался';
-        reply.prepend(heading);
+        reply.prepend(label,heading);
       }
     }
     const offered = Boolean(history.at(-1)?.offerManager);

@@ -21,6 +21,7 @@
   --line:#e5e6e9;
   --pale:#f7f8fa;
   --warn:#875108;
+  --notice-yellow:#ffeb91;
   font:16px/1.45 Inter,Arial,sans-serif;
   color:var(--text);
   background:#fff;
@@ -82,6 +83,16 @@ header {border-bottom:1px solid var(--line)}
 #manager {justify-self:end;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 16px;
   border:1px solid #efabb1;border-radius:8px;color:var(--deep);font-weight:600;font-size:.92rem}
 #manager:is(:hover,:focus-visible) {background:var(--soft);border-color:var(--action)}
+.request-title {display:flex;align-items:center;gap:7px;white-space:nowrap}
+#print {display:grid;place-items:center;width:42px;height:42px;border-radius:8px}
+#print:is(:hover,:focus-visible) {background:var(--soft);color:var(--deep)}
+.hint-anchor {position:relative}
+.hint-anchor [role="tooltip"] {position:absolute;bottom:calc(100% + 8px);z-index:5;width:max-content;max-width:min(350px,90vw);
+  box-shadow:0 4px 14px #331b0014;
+  padding:9px 13px;font-size:.84rem;font-weight:550;line-height:1.4;text-align:center;white-space:normal;text-wrap:balance;border-radius:8px}
+.hint-anchor [role="tooltip"].below {bottom:auto;top:calc(100% + 8px)}
+.hint-anchor [role="tooltip"]::after {content:"";position:absolute;inset:100% 0 auto;height:9px}
+.hint-anchor [role="tooltip"].below::after {inset:auto 0 100%}
 .customer {color:var(--muted);gap:5px;margin-top:6px;font-size:.93rem;min-height:23px}
 .customer svg {width:16px;height:16px}
 .demo {background:white;min-height:42px;border:1px solid #dddfe2;border-radius:8px;padding:8px 14px;font-size:.9rem;font-weight:500;white-space:pre}
@@ -147,7 +158,8 @@ button.delivery:hover b,button.delivery:hover {color:var(--deep)}
 .hint {padding:16px 20px;display:flex;align-items:center;color:#51535a}
 .invoice {border:1px solid #ececef;padding:20px 24px 16px;box-shadow:0 4px 20px rgb(20 25 35 / 8%);gap:7px}
 .invoice-title {font-weight:550;font-size:.94rem;gap:5px}
-.tag {background:#ffeb91;font-size:.74rem;font-weight:550;border-radius:5px;padding:4px 8px;white-space:nowrap}
+.tag,.hint-anchor [role="tooltip"] {background:var(--notice-yellow);color:var(--text)}
+.tag {font-size:.74rem;font-weight:550;border-radius:5px;padding:4px 8px;white-space:nowrap}
 .tag.paid {display:inline-flex;align-items:center;gap:4px;background:#def6e8;color:#13643a}
 .tag.paid svg {width:15px;height:15px;stroke-width:2.4}
 .total {font-size:1.88rem;font-weight:660;line-height:1.25;letter-spacing:-.03em}
@@ -242,7 +254,8 @@ table small {display:none}
 .wait {color:var(--warn);display:flex;gap:6px;align-items:center;font-weight:550}
 .wait svg {width:17px;height:17px}
 .unknown {font-size:.88rem;text-align:center;color:var(--muted)}
-.delay-note {display:block;margin:5px auto 0;max-width:46ch;font-size:.8rem;line-height:1.45;color:var(--warn);text-wrap:balance}
+.delay-note {display:block;margin:6px auto 0;max-width:46ch;padding:6px 10px;border-radius:6px;font-size:.8rem;
+  line-height:1.45;color:var(--notice-yellow);background:#484438;text-wrap:balance}
 .subtotal {margin-block:18px;font-size:.93rem;color:var(--muted);flex-wrap:wrap}
 .pager,.size-picker,.size-control,.page-info,#page-buttons {display:flex;align-items:center}
 .pager {gap:24px;flex-wrap:wrap;font-size:.88rem;font-variant-numeric:tabular-nums}
@@ -293,7 +306,10 @@ dialog:has(#chat-log) .dialog-head {margin-bottom:0}
 #chat-log {display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:min(43dvh,380px);overscroll-behavior:contain;padding:2px 4px 2px 0}
 #chat-log > div {width:fit-content;max-width:92%;border-radius:12px;padding:10px 14px;white-space:pre-line;overflow-wrap:anywhere;font-size:.92rem}
 #chat-log .bot-reply {background:var(--pale);border-bottom-left-radius:3px}
-#chat-log .support-notice {width:100%;max-width:100%;padding:16px;border:1px solid #efc583;background:#fff8eb;color:#66440c;border-radius:12px}
+.developer-comment,#chat-log .support-notice {padding:16px;border:1px solid #efc583;background:#fff8eb;color:#66440c;border-radius:12px}
+.request-view .developer-comment {margin-top:13px;font-size:.88rem}
+.developer-label {display:block;font-size:.82rem;color:#875108;font-weight:650;margin-bottom:6px}
+#chat-log .support-notice {width:100%;max-width:100%}
 .support-notice strong {display:block;margin-bottom:7px;font-size:1.08rem;line-height:1.3;color:#432b09}
 #chat-log .chat-question {align-self:flex-end;background:var(--soft);border-bottom-right-radius:3px}
 .chat-topics {display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}
@@ -332,6 +348,7 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
 button:disabled {opacity:.62;cursor:wait}
 
 @media(min-width:951px) and (max-width:1160px) {
+  .request-title h1 {font-size:min(2rem,2.85vw)}
   .mast {gap:16px}
   #overview {gap:16px;grid-template-columns:1fr 345px}
   .status-panel {padding:22px}
@@ -361,7 +378,9 @@ button:disabled {opacity:.62;cursor:wait}
   .heading {margin-top:22px;gap:8px}
   #demo-note {max-width:210px;margin-inline:auto;font-size:.74rem;text-wrap:balance}
   #manager {padding-inline:12px}
-  h1 {font-size:1.68rem}
+  h1 {font-size:min(1.68rem,2.75vw)}
+  .request-title {gap:3px}
+  #print {width:36px;height:36px}
   #overview {grid-template-columns:1fr 300px;gap:14px}
   .status-panel {padding:19px;gap:16px}
   .status-panel h2 {font-size:1.2rem}
@@ -396,14 +415,14 @@ button:disabled {opacity:.62;cursor:wait}
   .sku {margin-top:2px}
 }
 @media(min-width:736px) and (max-width:1080px) {
-  .mast {display:grid;grid-template-columns:1fr repeat(4,auto);gap:12px 25px}
+  .mast {display:grid;grid-template-columns:1fr repeat(3,auto);gap:12px 25px}
   .shop-tools {grid-row:2;grid-column:1/-1;gap:14px}
 }
 @media(max-width:735px) {
   .delivery {font-size:.8rem}
   .delivery .arrival {font-size:.75rem}
   .invoice-actions button {font-size:.84rem}
-  .mast {display:grid;grid-template-columns:1fr repeat(4,auto);padding-block:10px;gap:8px clamp(2px,1.5vw,13px)}
+  .mast {display:grid;grid-template-columns:1fr repeat(3,auto);padding-block:10px;gap:8px clamp(2px,1.5vw,13px)}
   .head-action {width:40px;min-height:42px}
   .head-action > :last-child {display:none}
   .brand {font-size:.86rem}
@@ -421,7 +440,8 @@ button:disabled {opacity:.62;cursor:wait}
   #manager {padding:7px 9px;gap:5px;font-size:.81rem}
   #manager svg {width:18px;height:18px}
   #demo {min-height:40px}
-  .heading h1 {font-size:1.37rem;letter-spacing:-.04em}
+  .heading h1 {font-size:min(1.37rem,5.55vw);letter-spacing:-.04em}
+  #print svg {width:19px;height:19px}
   .demo {padding:8px 10px;font-size:.8rem;min-height:36px}
   .demo [data-icon="switch"] {margin-right:6px}
   .demo [data-icon="down"] {display:none}
@@ -478,11 +498,11 @@ button:disabled {opacity:.62;cursor:wait}
   .mast {gap:6px 2px}
   .head-action {width:clamp(35px,10.8vw,40px)}
   .terms {font-size:.75rem;gap:6px}
-  .heading h1 {font-size:1.22rem}
+  .heading h1 {font-size:min(1.22rem,5.55vw)}
   #manager {max-width:96px;font-size:.77rem;padding:5px 7px}
   #manager [data-icon] {display:none}
   .chat-topics button {font-size:.77rem;padding:7px 9px}
-  #chat-log .support-notice {font-size:.86rem;padding:12px}
+  .request-view .developer-comment,#chat-log .support-notice {font-size:.86rem;padding:12px}
   .support-notice strong {font-size:1rem}
   .status-panel,.invoice {padding:14px}
   .invoice-title {font-size:.81rem}
@@ -522,7 +542,7 @@ button:disabled {opacity:.62;cursor:wait}
   .subtotal strong {width:auto}
   .heading,#goods {margin:12px 0}
   .heading {display:block}
-  .demo-panel,#manager {display:none!important}
+  .demo-panel,.hint-anchor,#manager {display:none!important}
   #overview {display:grid;grid-template-columns:1fr 1fr}
   .status-panel,.invoice {padding:10px;box-shadow:none;gap:5px}
   .pending {min-height:0;padding:4px}
