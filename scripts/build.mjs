@@ -7,7 +7,18 @@ import { methods } from '../src/delivery.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'site');
+const folders = ['items','fonts','vendor'];
+const vendorFiles = {
+  'vendor/sources.txt': 'ac120e120e8db4dbd5db84fd76258b130c711697e407aaef2a02db2241f2695c',
+  'vendor/pdf.min.mjs': '27fc2a057a00f92a4334ad06e17dbd7259912954e9fb7f76400bcca5fd190a9c',
+  'vendor/pdf.worker.min.mjs': '1baa1844c89c80a5b2797c916e75ab29254be46d8e9cb53cb6364d7aad84be36',
+  'vendor/pdf-license.txt': '0d542e0c8804e39aa7f37eb00da5a762149dc682d7829451287e11b938e94594',
+  'vendor/xlsx.mjs': '1a0fb062ee9781b13f6687371b202aaefc53b6ce55b530c027e01f9c087b77db',
+  'vendor/xlsx-license.txt': '4d2a38ac35cda06a555c84074a819d413339cd3691b822cae50f8f322fe01f64',
+};
 const sources = [
+  ...Object.keys(vendorFiles),
+  'src/request.mjs','src/request.css','src/import-lines.mjs','src/document-reader.mjs','src/read-worker.mjs',
   'public/index.html', 'public/icon.svg', 'public/order.json', 'public/invoice-demo.pdf',
   ...Array.from({ length: 10 }, (_, i) => `public/items/${i + 1}.svg`),
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
@@ -51,6 +62,10 @@ function verify(name, bytes) {
   const ext = extname(name);
   const invalid = () => { throw new Error(`Проверьте содержимое файла ${name}`); };
   if (!types[ext] || !bytes.length) invalid();
+  if (name.startsWith('vendor/')) {
+    if (createHash('sha256').update(bytes).digest('hex') !== vendorFiles[name]) invalid();
+    return;
+  }
   if (ext === '.pdf') {
     // Оригинал для API и каждый вариант получения имеют отдельную контрольную сумму.
     const hash = createHash('sha256').update(bytes).digest('hex');
@@ -83,13 +98,13 @@ function verify(name, bytes) {
 
 // Разрешаем повторную сборку, но не удаляем и не публикуем посторонние файлы.
 function checkDestination(files) {
-  for (const folder of ['', 'items', 'fonts']) {
+  for (const folder of ['', ...folders]) {
     const dir = join(dist, folder);
     const entry = lstatSync(dir, { throwIfNoEntry: false });
     if (!entry) continue;
     if (!entry.isDirectory()) throw new Error('Проверьте папку site');
     for (const item of readdirSync(dir, { withFileTypes: true })) {
-      if (!folder && item.isDirectory() && ['items', 'fonts'].includes(item.name)) continue;
+      if (!folder && item.isDirectory() && folders.includes(item.name)) continue;
       const path = folder ? `${folder}/${item.name}` : item.name;
       if (!files.has(path) || !item.isFile() || lstatSync(join(dist, path)).nlink !== 1) {
         throw new Error('В site обнаружены посторонние файлы или ссылки. Сборка остановлена');
@@ -106,11 +121,11 @@ export function build() {
     const body = readFileSync(path);
     verify(source, body);
     if (source === 'public/order.json' || source === 'public/invoice-demo.pdf') continue;
-    const name = source.slice(source.indexOf('/') + 1);
+    const name = source.startsWith('vendor/') ? source : source.slice(source.indexOf('/') + 1);
     files.set(name, { body, type: types[extname(name)] });
   }
   checkDestination(files);
-  for (const dir of ['items', 'fonts']) mkdirSync(join(dist, dir), { recursive: true });
+  for (const dir of folders) mkdirSync(join(dist, dir), { recursive: true });
   for (const [name, { body }] of files) writeFileSync(join(dist, name), body);
   console.log(`Сборка готова. В site записано файлов — ${files.size}.`);
   return files;

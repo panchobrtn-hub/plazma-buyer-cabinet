@@ -39,7 +39,7 @@ export function repeatDrafts(storage = () => window.localStorage) {
   };
 }
 
-export function createOrderHistory({show, dialog, icon, price, picture, safe}) {
+export function createOrderHistory({show, dialog, icon, price, picture, safe, requests}) {
   const drafts = repeatDrafts();
   const $ = id => document.getElementById(id);
   const back = label => `<button class="history-back" id="history-back">${icon('next')}${label}</button>`;
@@ -74,6 +74,11 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe}) {
     function results() {
       const active = matchesOrder(view,query);
       const previous = historyOrders.filter(order => matchesOrder(order,query));
+      const imported = requests.list.filter(order => matchesOrder(order,query));
+      const added = imported.map(order =>
+        `<button class="saved-draft" data-imported="${order.number}">${icon('doc')}
+        <span>${order.parent ? 'Дополнение' : 'Заявка'} № ${order.number}<small>Позиций — ${order.items.length} · Без отправки</small>
+        <small>${safe(order.items[0].clientName)}</small></span>${icon('next')}</button>`).join('');
       const draftsHtml = historyOrders.map(order => {
         const lines = drafts.get(order);
         if (!lines || !matchesOrder({...order,items:order.items.filter(i=>lines.some(l=>l.id===i.id))},query)) return '';
@@ -81,30 +86,33 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe}) {
           <span>Черновик по заказу № ${order.number}<small>Позиций в черновике — ${lines.length} · Не отправлен</small></span>
           ${icon('next')}</button>`;
       }).join('');
-      $('order-results').innerHTML = `${active ? orderButton(view) : ''}${draftsHtml}
+      $('order-results').innerHTML = `${active ? orderButton(view) : ''}${added}${draftsHtml}
         ${previous.length ? '<h3>Завершённые заказы</h3>'+previous.map(orderButton).join('') : ''}
-        ${active || previous.length || draftsHtml ? '' : '<div class="history-empty">Заказы не найдены. <button id="reset-history">Сбросить поиск</button></div>'}`;
+        ${active || previous.length || draftsHtml || added ? '' : '<div class="history-empty">Заказы не найдены. <button id="reset-history">Сбросить поиск</button></div>'}`;
       if ($('reset-history')) $('reset-history').onclick = () => {
         $('history-search').value=query='';
         results();
         $('history-search').focus();
       };
-      $('history-count').textContent = 'Найдено заказов — '+(Number(active)+previous.length);
+      $('history-count').textContent = 'Найдено заказов — '+(Number(active)+previous.length+imported.length);
     }
 
     function list(message = '') {
       show('Мои заказы', `<div class="history-view">
-        <small>${safe(view.payer.name)} · Учебные заказы</small>
+        <div class="history-top"><small>${safe(view.payer.name)} · Учебные заказы</small>
+          <button class="add-request" id="new-request">${icon('plus')}Новая заявка</button></div>
         <label class="order-search">${icon('search')}<input id="history-search" type="search"
           placeholder="Номер, товар или артикул" aria-label="Поиск по заказам" autocomplete="off" maxlength="120"></label>
         <span class="sr" role="status" id="history-count"></span>
         ${message ? `<p class="draft-notice" role="status">${message}</p>` : ''}
         <div id="order-results"></div></div>`);
       $('history-search').value = query;
+      $('new-request').onclick = () => requests.start();
       $('history-search').oninput = e => {query=e.target.value;results();};
       $('order-results').onclick = e => {
-        const button = e.target.closest('[data-order],[data-draft]');
+        const button = e.target.closest('[data-order],[data-draft],[data-imported]');
         if (!button) return;
+        if (button.dataset.imported) return requests.details(button.dataset.imported);
         const {order, draft} = button.dataset;
         if (order===view.number) {
           dialog.close();

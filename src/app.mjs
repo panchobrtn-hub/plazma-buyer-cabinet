@@ -5,6 +5,7 @@ import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDem
 import { prepareInvoicePrint } from './invoice-print.mjs';
 import { createOrderHistory } from './history.mjs';
 import { openChat } from './chat.mjs';
+import { createRequestImport } from './request.mjs';
 
 const route = './api/orders/853933';
 const alerts = preference('853933');
@@ -27,6 +28,8 @@ function searchHint() {
 compactSearch.addEventListener('change', searchHint);
 searchHint();
 const symbols = {
+  plus: 'M12 4v16M4 12h16',
+  upload: 'M3 16v3a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-3M12 15V3m-5 5 5-5 5 5',
   chat: 'M20 16a3 3 0 0 1-3 3H9l-5 3V6a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3ZM8 9h8m-8 4h5',
   send: 'M21 3 3 10l7 4 4 7 7-18Zm-11 11L21 3',
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.5',
@@ -474,7 +477,10 @@ $('payer').onclick = $('buyer').onclick = ()=>{if (view) details();};
 $('demo').onclick = demo;
 $('manager').onclick = () => openChat({order:view,methodId:delivery.id,show,icon,history:chatHistory});
 $('news').onclick = notifications;
-const openOrders = createOrderHistory({show, dialog, icon, price, picture, safe});
+const requests = createRequestImport({show,dialog,icon,safe,orders:() => $('orders').click()});
+const openOrders = createOrderHistory({show, dialog, icon, price, picture, safe, requests});
+$('start-request').onclick = () => requests.start();
+$('add-items').onclick = () => requests.start({parent:view.number});
 $('orders').onclick = () => openOrders(view, checkoutQuote(view, delivery.id));
 $('close').onclick = ()=>dialog.close();
 dialog.addEventListener('click',e=>{

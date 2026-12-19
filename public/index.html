@@ -11,6 +11,7 @@
   <link rel="preload" href="./fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
   <link rel="stylesheet" href="./history.css">
+  <link rel="stylesheet" href="./request.css">
   <link rel="stylesheet" href="./invoice-print.css">
   <script type="module" src="./app.mjs"></script>
 </head>
@@ -53,16 +54,23 @@
           <small id="demo-note">В кабинете покупателя этого блока не будет</small>
           <button class="demo" id="demo" aria-describedby="demo-note" aria-haspopup="dialog"><span data-icon="switch"></span>Демо · Сменить этап<span data-icon="down"></span></button>
         </div>
-        <button id="manager" aria-haspopup="dialog"><span data-icon="chat"></span>Чат по заказу</button>
+        <div class="order-actions">
+          <button id="start-request" aria-haspopup="dialog"><span data-icon="plus"></span>Новая заявка</button>
+          <button id="manager" aria-haspopup="dialog"><span data-icon="chat"></span>Чат по заказу</button>
+        </div>
       </div>
       <div id="overview"></div>
       <section id="goods" tabindex="-1" aria-labelledby="goods-title">
         <div class="section-head">
-          <h2 id="goods-title">Состав заявки</h2>
+          <div class="goods-heading">
+            <h2 id="goods-title">Состав заявки</h2>
+            <button id="add-items" class="add-request" aria-haspopup="dialog"><span data-icon="plus"></span>Добавить позиции</button>
+          </div>
           <div class="eta"><span data-icon="truck"></span>
             <select aria-label="Срок отгрузки после оплаты" id="eta"></select><span data-icon="down"></span>
           </div>
         </div>
+        <div id="supplements" hidden></div>
         <div id="filters" role="group" aria-label="Статусы по всей заявке"></div>
         <div id="filter-note" hidden>
           <span id="filter-summary"></span>
@@ -104,5 +112,6 @@
     <div id="content"></div>
   </dialog>
   <section id="invoice-print"></section>
+  <div id="file-drop" hidden>Перетащите файл сюда для новой заявки</div>
 </body>
 </html>
