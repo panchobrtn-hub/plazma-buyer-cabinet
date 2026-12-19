@@ -138,13 +138,19 @@ header {border-bottom:1px solid var(--line)}
 .eta [data-icon] {position:absolute;pointer-events:none;left:12px}
 .eta [data-icon="down"] {left:auto;right:10px}
 .eta [data-icon="truck"] svg {width:20px;height:20px}
+.eta.active {border-color:#e5929a;background:var(--soft);color:var(--deep)}
+.eta option {background:white;color:var(--text)}
 #filters {display:flex;gap:28px;margin:6px 0 0;align-items:center;border-bottom:1px solid var(--line)}
 #filters button {padding:12px 0 13px;font-size:.95rem;display:flex;align-items:center;gap:7px;border-bottom:3px solid transparent;margin-bottom:-1px;color:#595b61;white-space:nowrap}
 #filters button[aria-pressed="true"] {border-bottom-color:var(--red);color:var(--text);font-weight:600}
-#filters button:hover,#filters #clear {color:var(--deep)}
+#filters button:hover {color:var(--deep)}
 #filters span {font-size:.78rem;line-height:1.6;padding:0 6px;border-radius:5px;background:#f0f1f3;font-weight:550}
 #filters [aria-pressed="true"] span {color:var(--deep);background:#ffe6e9}
-#filters #clear {margin-left:auto;font-size:.83rem}
+#filter-note {display:flex;align-items:center;justify-content:space-between;gap:4px 16px;flex-wrap:wrap;
+  margin:12px 0;padding:5px 15px;background:var(--soft);border-radius:8px;font-size:.88rem}
+#filter-summary {min-width:0;overflow-wrap:anywhere;padding-block:6px}
+#clear {font-weight:600;min-height:40px;color:var(--deep);white-space:nowrap}
+#clear:hover {text-decoration:underline;text-underline-offset:3px}
 table {width:100%;border-spacing:0;table-layout:fixed;text-align:left;font-size:.91rem;line-height:1.45}
 thead {font-size:.8rem;line-height:1.3;color:#5e6066;background:#f8f8f9}
 th {font-weight:500}
@@ -176,7 +182,22 @@ table small {display:none}
 .wait {color:var(--warn);display:flex;gap:6px;align-items:center;font-weight:550}
 .wait svg {width:17px;height:17px}
 .unknown {font-size:.88rem;text-align:center;color:var(--muted)}
-.subtotal {margin-block:22px;font-size:.93rem;color:var(--muted)}
+.subtotal {margin-block:18px;font-size:.93rem;color:var(--muted);flex-wrap:wrap}
+.pager,.size-picker,.size-control,.page-info,#page-buttons {display:flex;align-items:center}
+.pager {gap:24px;flex-wrap:wrap;font-size:.88rem;font-variant-numeric:tabular-nums}
+.size-picker,.page-info {gap:10px}
+.size-control {position:relative}
+#page-size {appearance:none;min-height:42px;padding:8px 35px 8px 13px;border:1px solid #d5d7db;
+  color:var(--text);border-radius:8px;background:white;font-weight:500}
+#page-size:hover {border-color:#adadb3;background:var(--pale)}
+.size-control [data-icon] {position:absolute;right:10px;pointer-events:none;color:var(--text)}
+.size-control svg {width:17px;height:17px}
+#page-buttons {gap:5px}
+#page-buttons button {display:grid;place-items:center;width:42px;height:42px;border-radius:8px;
+  color:var(--text);border:1px solid #d5d7db}
+#page-buttons button:hover:enabled {color:var(--deep);background:var(--soft)}
+#page-buttons button:disabled {cursor:default;color:var(--muted);opacity:.52}
+#page-prev svg {transform:rotate(180deg)}
 .subtotal strong {font-weight:400}
 .subtotal b {color:var(--text);margin-left:12px;font-size:1.2rem;font-weight:620}
 .empty {padding:44px 10px;text-align:center}
@@ -202,6 +223,9 @@ html:has(dialog[open]) {overflow:hidden}
 .product {gap:16px;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
 .product img {width:96px;height:96px}
 #content h3 {margin-block:5px}
+.shipping-summary dt {flex-shrink:1;min-width:0}
+.shipping-summary small {margin-top:4px}
+.shipping-summary dd {white-space:nowrap}
 dl {margin-top:20px}
 dl div {display:flex;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-block:11px;font-size:.92rem}
 dt {color:var(--muted);flex-shrink:0}
@@ -259,6 +283,8 @@ button:disabled {opacity:.62;cursor:wait}
   .total {font-size:1.57rem}
   .download {font-size:.95rem}
   #goods {margin-top:28px}
+  .subtotal strong {margin-left:auto}
+  .pager {gap:12px}
   table,tbody {display:block}
   thead,.arrow,.index {display:none}
   tbody {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
@@ -309,7 +335,16 @@ button:disabled {opacity:.62;cursor:wait}
   h2 {font-size:1.2rem}
   #filters {gap:18px;flex-wrap:wrap;row-gap:0}
   #filters button {font-size:.85rem;gap:5px}
-  .subtotal {align-items:start;flex-direction:column;gap:5px;font-size:.84rem}
+  .subtotal {align-items:start;flex-direction:column;gap:16px;font-size:.84rem}
+  .pager {width:100%;justify-content:space-between;gap:8px;font-size:.83rem}
+  .size-picker {gap:7px}
+  #page-size {padding-inline:9px 29px;min-height:44px}
+  .size-control [data-icon] {right:8px}
+  #page-buttons button {width:44px;height:44px}
+  .page-info {flex:auto;justify-content:flex-end}
+  .page-info:has(#page-buttons:not([hidden])) {justify-content:space-between}
+  #filter-note {font-size:.83rem;gap:0;padding:6px 12px}
+  #filter-summary {padding:5px 0 0}
   .subtotal strong {display:flex;justify-content:space-between;width:100%;align-items:center}
   .subtotal b {font-size:1rem}
   .section-head {gap:6px}
@@ -326,7 +361,6 @@ button:disabled {opacity:.62;cursor:wait}
   .section-head h2 {font-size:1.08rem}
   #filters {gap:0 14px}
   #filters span {padding-inline:4px}
-  #filters #clear {font-size:.75rem}
 }
 @media(max-width:389px) {
   .mast {gap:6px 2px}
@@ -341,6 +375,8 @@ button:disabled {opacity:.62;cursor:wait}
   .steps li,.steps li:last-child {font-size:.7rem}
   #filters {gap:0 11px}
   #filters button {font-size:.8rem}
+  .pager {font-size:.78rem}
+  .shipping-summary dt,.shipping-summary dd {font-size:.84rem}
   .offer,.open-item,.qty,.cost,.unit {font-size:.83rem}
   .shipping {padding:8px 6px;font-size:.78rem}
   .shipping small {font-size:.7rem}
@@ -356,6 +392,10 @@ button:disabled {opacity:.62;cursor:wait}
   .wrap {width:100%}
   header,.demo,#filters,.eta,.steps,.download,.arrow,.terms,footer a,.customer svg,.pending svg,dialog,.sku,.open-item img {display:none!important}
   .invoice small {text-align:left;color:#111;font-size:9pt;font-weight:600}
+  #filter-note,.size-picker,#page-buttons {display:none!important}
+  .pager,.subtotal {display:flex;flex-direction:row;gap:6px;font-size:9pt}
+  .pager {width:auto}
+  .subtotal strong {width:auto}
   .heading,#goods {margin:12px 0}
   #overview {display:grid;grid-template-columns:1fr 1fr}
   .status-panel,.invoice {padding:10px;box-shadow:none;gap:5px}

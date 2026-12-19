@@ -1,4 +1,5 @@
 import { channels, preference, timeline } from './notifications.mjs';
+import { paginate } from './pagination.mjs';
 
 const route = './api/orders/853933';
 const alerts = preference('853933');
@@ -12,6 +13,7 @@ window.addEventListener('beforeinstallprompt', e => {
 
 const $ = id => document.getElementById(id);
 const symbols = {
+  info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.5',
   bell: 'M18 9a6 6 0 1 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1',
   list: 'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
   search: 'M18 10.7a7.3 7.3 0 1 1-14.6 0 7.3 7.3 0 0 1 14.6 0ZM16 16l5 5',
@@ -44,6 +46,7 @@ const stages = [
 let view;
 let loadingStage = false;
 let filter = 'all';
+let pageIndex = 0;
 let printState;
 const dialog = $('detail');
 
@@ -102,19 +105,11 @@ function notifications() {
   };
 }
 function shipping() {
-  show('Отгрузка после оплаты', `<p>Сроки указаны в рабочих днях. Дата доставки и возможность отгрузки по частям пока не подтверждены.</p>
-    ${view.shippingGroups.map((group,i) => `<button class="choice" data-group="${i}">
-      <span><b>${safe(term(group))}</b><small>Позиции № ${group.itemIds.join(', ')} · ${price(group.totalKopecks)}</small></span>
-      ${icon('next')}</button>`).join('')}
-    <p class="note">Выберите срок, чтобы увидеть эти позиции. Для остальных срок уточняется.</p>`);
-  $('content').querySelectorAll('[data-group]').forEach(btn=>btn.onclick=()=>{
-    dialog.close();
-    $('query').value='';
-    filter='all';
-    $('eta').value=btn.dataset.group;
-    renderList();
-    goToList();
-  });
+  show('Отгрузка после оплаты', `<p>Сроки указаны для подобранных товаров. Дата доставки и возможность отгрузки по частям пока не подтверждены.</p>
+    <dl class="shipping-summary">${view.shippingGroups.map(group=>`<div>
+      <dt>${safe(term(group))}<small>Позиции № ${group.itemIds.join(', ')}</small></dt>
+      <dd>${price(group.totalKopecks)}</dd></div>`).join('')}</dl>
+    <p class="note">${view.invoice ? 'Тройник DN160/110 пока подбираем. Его срок отгрузки ещё неизвестен.' : 'По остальным позициям срок отгрузки уточняется.'}</p>`);
 }
 function demo() {
   show('Этапы заявки', `<p>Выберите момент обработки учебной заявки. Данные поставщика при этом не меняются.</p>
@@ -207,7 +202,7 @@ function overview() {
       ${processedCount ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('truck')}
         <span>Отгрузка после оплаты <b>${view.shippingGroups.map(group=>
           `<span>${group.count} поз. за ${safe(term(group).replace(' рабочих ', ' раб. '))}</span>`).join('')}</b></span>
-        ${icon('next')}</button>` : ''}</section>
+        ${icon('info')}</button>` : ''}</section>
     <section class="invoice" aria-label="Сумма и оплата">
     ${invoice ? `<div class="invoice-title">Счёт № ${safe(invoice.number)} <span class="tag">${view.paymentStatus==='paid'?'Оплачен':'Не оплачен'}</span></div>
       <div class="total">${amount} <span>за ${processedCount} позиций</span></div>
@@ -256,28 +251,53 @@ function row(item) {
 function normalize(text) {
   return text.toLowerCase().replaceAll('ё','е').replace(/[\s\-–—.№/×]/gu,'');
 }
-function renderList() {
+function renderList(index = 0) {
   const group = $('eta').value === '' ? null : view.shippingGroups[Number($('eta').value)];
   const q = normalize($('query').value);
   const found = view.items.filter(item => (!group || group.itemIds.includes(item.id))
     && (!q || [item.clientName,item.supplierName,item.supplierSku].some(x=>x && normalize(x).includes(q))));
   const rows = found.filter(item => filter==='all' || item.status===filter);
-  const matched = found.filter(item => item.status==='matched').length;
+  const matched = view.processedCount;
+  const total = view.totalCount;
+  const waiting = view.stage==='received'?'Ожидают':'В подборе';
   const active = document.activeElement?.dataset.filter;
-  $('filters').innerHTML = [['all','Все',found.length],['matched','Подобраны',matched],['pending',view.stage==='received'?'Ожидают':'В подборе',found.length-matched]]
-    .map(([id,title,count])=>`<button data-filter="${id}" aria-pressed="${id===filter}">${title} <span>${count}</span></button>`).join('')
-    + (q || group || filter!=='all' ? '<button id="clear">Сбросить</button>' : '');
+  // Эти три счётчика всегда описывают всю заявку, как и верхняя карточка.
+  $('filters').innerHTML = [['all','Все',total],['matched','Подобраны',matched],['pending',waiting,total-matched]]
+    .map(([id,title,count])=>`<button data-filter="${id}" aria-pressed="${id===filter && !(id==='all' && (group || q))}">${title} <span>${count}</span></button>`).join('');
   if (active) $('filters').querySelector(`[data-filter="${active}"]`)?.focus({preventScroll:true});
+  const reasons = [
+    group && `Отгрузка через ${term(group)} после оплаты`,
+    q && `Поиск «${$('query').value.trim()}»`,
+    filter==='matched' && 'Только подобранные товары',
+    filter==='pending' && (view.stage==='received' ? 'Ожидают подбора' : 'В подборе'),
+  ].filter(Boolean);
+  const filtered = reasons.length > 0;
+  $('filter-note').hidden = !filtered;
+  $('eta').parentElement.classList.toggle('active',Boolean(group));
+  $('filter-summary').textContent = filtered ? `${reasons.join(' · ')}. Показано ${rows.length} из ${total}` : '';
+  $('clear').textContent = `Показать все ${total}`;
+  const page = paginate(rows, printState ? 'all' : $('page-size').value, index);
+  pageIndex = page.page;
+  $('page-buttons').hidden = page.count <= 1;
+  $('page-prev').disabled = !page.hasPrevious;
+  $('page-next').disabled = !page.hasNext;
+  const range = page.count > 1
+    ? `${page.from}–${page.to} из ${rows.length}`
+    : `Показано ${rows.length} из ${total}`;
+  $('page-range').textContent = range;
+  $('live').textContent = [reasons.join('. '), range].filter(Boolean).join('. ');
+  // Сумма относится ко всему отбору, даже если список разбит на страницы.
   const sum = rows.reduce((n,item)=>n+(item.lineTotalKopecks ?? 0),0);
-  const text = `Показано ${rows.length} из ${view.totalCount}`;
-  $('live').textContent = text;
-  $('results').innerHTML = rows.length ? `<table>
+  $('subtotal-value').hidden = !rows.length;
+  $('subtotal-value').innerHTML = sum
+    ? `${filtered ? 'По выбранным позициям' : 'По подобранным позициям'} <b>${price(sum)}</b>`
+    : 'Цены уточняются';
+  $('table-data').innerHTML = rows.length ? `<table>
     <caption class="sr">Товары по заявке № ${safe(view.number)}</caption>
     <thead><tr><th scope="col">Вы запросили</th><th scope="col">Предложение поставщика</th>
     <th scope="col">Кол-во</th><th scope="col">Цена за шт.</th><th scope="col">Сумма</th>
     <th scope="col">Отгрузка<br>после оплаты</th><th aria-label="Подробнее"></th></tr></thead>
-    <tbody>${rows.map(row).join('')}</tbody></table>
-    <div class="subtotal"><span>${text}</span>${sum ? `<strong>${rows.length===view.totalCount ? 'По подобранным позициям' : 'По выбранным позициям'} <b>${price(sum)}</b></strong>`:'<strong>Цены уточняются</strong>'}</div>`
+    <tbody>${page.visible.map(row).join('')}</tbody></table>`
     : `<div class="empty"><h3>Нет подходящих позиций</h3><p>Измените запрос или условия отбора.</p><button class="demo" id="reset">Показать все товары</button></div>`;
 }
 
@@ -288,6 +308,13 @@ function goToList() {
 $('search').addEventListener('submit',e=>{e.preventDefault();goToList();});
 $('query').addEventListener('input',()=>{if (view) renderList();});
 $('eta').addEventListener('change',()=>{filter='all'; renderList();});
+$('page-size').addEventListener('change',()=>{
+  const move = pageIndex !== 0;
+  renderList();
+  if (move) goToList();
+});
+$('page-prev').onclick = ()=>{ renderList(pageIndex-1); goToList(); };
+$('page-next').onclick = ()=>{ renderList(pageIndex+1); goToList(); };
 $('print').onclick = ()=>window.print();
 $('payer').onclick = $('buyer').onclick = ()=>{if (view) details();};
 $('demo').onclick = demo;
@@ -306,6 +333,8 @@ document.addEventListener('click',e=>{
   else if(key.stage) {
     load(key.stage);
   } else if(key.filter) {
+    $('eta').value='';
+    if (key.filter==='all') $('query').value='';
     filter=key.filter;
     renderList();
   } else {
@@ -315,14 +344,14 @@ document.addEventListener('click',e=>{
 });
 window.addEventListener('beforeprint',()=>{
   if (!view || printState) return;
-  printState = [filter, $('query').value, $('eta').value];
+  printState = [filter, $('query').value, $('eta').value, pageIndex];
   clearFilters();
 });
 window.addEventListener('afterprint',()=>{
   if (!printState) return;
-  [filter,$('query').value,$('eta').value]=printState;
+  [filter,$('query').value,$('eta').value,pageIndex]=printState;
   printState=null;
-  renderList();
+  renderList(pageIndex);
 });
 async function load(stage='partial') {
   if (loadingStage) return;

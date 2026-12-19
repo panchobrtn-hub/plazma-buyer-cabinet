@@ -48,8 +48,37 @@
             <select aria-label="Срок отгрузки после оплаты" id="eta"></select><span data-icon="down"></span>
           </div>
         </div>
-        <div id="filters" role="group" aria-label="Отбор товаров"></div>
-        <div id="results"></div>
+        <div id="filters" role="group" aria-label="Статусы по всей заявке"></div>
+        <div id="filter-note" hidden>
+          <span id="filter-summary"></span>
+          <button id="clear"></button>
+        </div>
+        <div id="results">
+          <div id="table-data"></div>
+          <div class="subtotal">
+            <div class="pager" role="group" aria-label="Страницы списка товаров">
+              <label class="size-picker" for="page-size">Показать
+                <span class="size-control">
+                  <select id="page-size" aria-label="Сколько строк показывать на странице" aria-controls="table-data">
+                    <option value="10">10 строк</option>
+                    <option value="20">20 строк</option>
+                    <option value="50">50 строк</option>
+                    <option value="all">Все</option>
+                  </select>
+                  <span data-icon="down"></span>
+                </span>
+              </label>
+              <div class="page-info">
+                <span id="page-range"></span>
+                <div id="page-buttons" hidden>
+                  <button id="page-prev" aria-label="Предыдущая страница" aria-controls="table-data" data-icon="next"></button>
+                  <button id="page-next" aria-label="Следующая страница" aria-controls="table-data" data-icon="next"></button>
+                </div>
+              </div>
+            </div>
+            <strong id="subtotal-value"></strong>
+          </div>
+        </div>
         <p id="live" role="status" class="sr"></p>
       </section>
     </div>
