@@ -1,0 +1,100 @@
+import { createHash } from 'node:crypto';
+import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { projectOrder } from '../src/order.mjs';
+
+const root = fileURLToPath(new URL('../', import.meta.url));
+const dist = join(root, 'dist');
+const sources = [
+  'public/index.html', 'public/icon.svg', 'public/order.json', 'public/invoice-demo.pdf',
+  ...Array.from({ length: 10 }, (_, i) => `public/items/${i + 1}.svg`),
+  'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
+  'public/fonts/OFL.txt', 'src/app.mjs', 'src/order.mjs', 'src/style.css',
+];
+const types = {
+  '.html': 'text/html; charset=utf-8',
+  '.mjs': 'text/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.woff2': 'font/woff2',
+  '.txt': 'text/plain; charset=utf-8',
+  '.pdf': 'application/pdf',
+};
+
+function verify(name, bytes) {
+  const ext = extname(name);
+  const invalid = () => { throw new Error(`Проверьте содержимое файла ${name}`); };
+  if (!types[ext] || !bytes.length) invalid();
+  if (ext === '.pdf') {
+    // Скачиваться должен именно исходный учебный счёт.
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    if (hash !== '2ef1a0789df8505bd1e3615409a79b0af3f1978f07ba7931021730a383d8c7fd') invalid();
+    return;
+  }
+  if (ext === '.woff2') {
+    if (bytes.length < 48 || bytes.toString('ascii', 0, 4) !== 'wOF2' || bytes.readUInt32BE(8) !== bytes.length) invalid();
+    return;
+  }
+
+  const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
+  if (!text || text.includes('\0')) invalid();
+  if (ext === '.json') {
+    const order = projectOrder(JSON.parse(text));
+    if (order.number !== '853933' || order.invoice.number !== 'DEMO-853933' ||
+        order.invoice.filename !== 'invoice-demo.pdf' || order.invoice.isTraining !== true ||
+        order.payer.isFictional !== true || order.paymentStatus !== 'unpaid' ||
+        order.totalKopecks !== 13_178_600 || order.processedCount !== 9 || order.totalCount !== 10 ||
+        order.items.some((row, i) => row.id !== i + 1) || order.items[9].status !== 'pending') {
+      throw new Error('Заявка не соответствует учебному счёту');
+    }
+  }
+  if (ext === '.svg' && (!/<svg\b/i.test(text) || /<(script|foreignObject)\b|\son\w+\s*=|javascript:/i.test(text))) invalid();
+  if (ext === '.html' && !/<html\b/i.test(text)) invalid();
+  if (ext === '.txt' && !/SIL Open Font License/i.test(text)) invalid();
+  if (['.css', '.mjs'].includes(ext) && text.startsWith('<')) invalid();
+}
+
+// Разрешаем повторную сборку, но не удаляем и не публикуем посторонние файлы.
+function checkDestination(files) {
+  for (const folder of ['', 'items', 'fonts']) {
+    const dir = join(dist, folder);
+    const entry = lstatSync(dir, { throwIfNoEntry: false });
+    if (!entry) continue;
+    if (!entry.isDirectory()) throw new Error('Проверьте папку dist');
+    for (const item of readdirSync(dir, { withFileTypes: true })) {
+      if (!folder && item.isDirectory() && ['items', 'fonts'].includes(item.name)) continue;
+      const path = folder ? `${folder}/${item.name}` : item.name;
+      if (!files.has(path) || !item.isFile() || lstatSync(join(dist, path)).nlink !== 1) {
+        throw new Error('В dist обнаружены посторонние файлы или ссылки. Сборка остановлена');
+      }
+    }
+  }
+}
+
+export function build() {
+  const files = new Map();
+  for (const source of sources) {
+    const path = join(root, source);
+    if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) throw new Error(`Отсутствует файл ${source}`);
+    const body = readFileSync(path);
+    verify(source, body);
+    const name = source.slice(source.indexOf('/') + 1);
+    files.set(name, { body, type: types[extname(name)] });
+  }
+  checkDestination(files);
+  for (const dir of ['items', 'fonts']) mkdirSync(join(dist, dir), { recursive: true });
+  for (const [name, { body }] of files) writeFileSync(join(dist, name), body);
+  console.log(`Сборка готова. В dist записано файлов — ${files.size}.`);
+  return files;
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    build();
+  } catch (error) {
+    console.error('Ошибка сборки.', error.message);
+    process.exitCode = 1;
+  }
+}

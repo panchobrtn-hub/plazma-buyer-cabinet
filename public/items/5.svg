@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="90" height="90" viewBox="0 0 90 90">
+<defs>
+<linearGradient id="wall" x2="0" y2="1"><stop offset="0%" stop-color="#963610"/><stop offset="3%" stop-color="#cf531e"/><stop offset="14%" stop-color="#ec7336"/><stop offset="19%" stop-color="#f7975e"/><stop offset="24%" stop-color="#ffb783"/><stop offset="28%" stop-color="#f5965d"/><stop offset="35%" stop-color="#ee7535"/><stop offset="52%" stop-color="#dc521a"/><stop offset="72%" stop-color="#bd3f13"/><stop offset="90%" stop-color="#8d290c"/><stop offset="96%" stop-color="#962f11"/><stop offset="100%" stop-color="#b6471f"/></linearGradient>
+<linearGradient id="rim" x2="0" y2="1"><stop offset="0%" stop-color="#ab3c0e"/><stop offset="5%" stop-color="#ef6d32"/><stop offset="17%" stop-color="#ffac7a"/><stop offset="24%" stop-color="#ffe6bf"/><stop offset="30%" stop-color="#ffb074"/><stop offset="43%" stop-color="#f37631"/><stop offset="69%" stop-color="#c04813"/><stop offset="87%" stop-color="#8a280e"/><stop offset="95%" stop-color="#b23d10"/><stop offset="100%" stop-color="#e96829"/></linearGradient>
+<linearGradient id="face" x2="0" y2="1"><stop offset="0%" stop-color="#ffbf89"/><stop offset="20%" stop-color="#f57638"/><stop offset="70%" stop-color="#ca4c19"/><stop offset="100%" stop-color="#f77b32"/></linearGradient>
+<linearGradient id="inside" x2="0" y2="1"><stop offset="0%" stop-color="#441705"/><stop offset="17%" stop-color="#4c1704"/><stop offset="40%" stop-color="#742006"/><stop offset="60%" stop-color="#913211"/><stop offset="85%" stop-color="#ce531e"/><stop offset="100%" stop-color="#f47628"/></linearGradient>
+<linearGradient id="seal" x2="0" y2="1"><stop offset="0%" stop-color="#190f0b"/><stop offset="30%" stop-color="#3f3029"/><stop offset="70%" stop-color="#170e0b"/><stop offset="95%" stop-color="#553a2e"/><stop offset="100%" stop-color="#211715"/></linearGradient>
+<radialGradient id="shade"><stop offset="0%" stop-color="#421f0a" stop-opacity="0.35"/><stop offset="54%" stop-color="#4d3222" stop-opacity="0.13"/><stop offset="100%" stop-color="#6b5033" stop-opacity="0"/></radialGradient>
+</defs>
+<g transform="translate(2 7) scale(.91)">
+<g transform="translate(42 75)">
+<ellipse cx="0" cy="0" rx="32" ry="7" fill="url(#shade)" opacity="0.52"/>
+</g>
+<g transform="translate(24 16) rotate(78)">
+<path d="M8.89 -12.7L57 -12.45A5.23 12.45 0 0 1 57 12.45L8.89 12.7A5.33 12.7 0 0 1 8.89 -12.7Z" fill="url(#wall)"/>
+<path d="M56 -12.42A5.22 12.42 0 0 1 56 12.42" stroke="#a6421a" stroke-width="0.55" stroke-opacity="0.7" stroke-linecap="round" fill="none"/>
+<path d="M45 -12.7A5.33 12.7 0 0 1 45 12.7" stroke="#80280e" stroke-width="0.62" stroke-opacity="0.7" stroke-linecap="round" fill="none"/>
+<path d="M44 -12.7A5.33 12.7 0 0 1 44 12.7" stroke="#ffe7d4" stroke-width="0.55" stroke-opacity="0.55" stroke-linecap="round" fill="none"/>
+<path d="M0 -14.1L16 -13.84A6.64 13.84 0 0 1 16 13.84L0 14.1A6.77 14.1 0 0 1 0 -14.1Z" fill="url(#wall)"/>
+<path d="M15.7 -13.84L18.03 -12.7A6.1 12.7 0 0 1 18.03 12.7L15.7 13.84A6.64 13.84 0 0 1 15.7 -13.84Z" fill="url(#rim)"/>
+<path d="M18.16 -12.7A6.1 12.7 0 0 1 18.16 12.7" stroke="#74250b" stroke-width="0.55" stroke-opacity="0.65" stroke-linecap="round" fill="none"/>
+<path d="M16.51 -13.59A6.52 13.59 0 0 1 16.51 13.59" stroke="#ffeaca" stroke-width="0.35" stroke-opacity="0.45" stroke-linecap="round" fill="none"/>
+<path d="M0 -15.56L4.7 -15.56A7.47 15.56 0 0 1 4.7 15.56L0 15.56A7.47 15.56 0 0 1 0 -15.56Z" fill="url(#rim)"/>
+<path d="M5.33 -14.35A6.89 14.35 0 0 1 5.33 14.35" stroke="#6d2a15" stroke-width="0.8" stroke-opacity="0.74" stroke-linecap="round" fill="none"/>
+<path d="M4.7 -15.11A7.25 15.11 0 0 1 4.7 15.11" stroke="#fee8d0" stroke-width="0.5" stroke-opacity="0.56" stroke-linecap="round" fill="none"/>
+<ellipse cx="0" cy="0" rx="7.44" ry="15.49" fill="url(#face)"/>
+<ellipse cx="0" cy="0" rx="6.77" ry="14.1" fill="#7b2b10"/>
+<ellipse cx="-0.2" cy="0" rx="6.61" ry="13.77" fill="url(#seal)"/>
+<ellipse cx="-0.62" cy="0" rx="5.73" ry="11.94" fill="url(#inside)"/>
+<path d="M2.92 -9.52 Q7.56 -2.54 3.81 7.62" stroke="#dec4ac" stroke-width="0.45" stroke-opacity="0.42" stroke-linecap="round" fill="none"/>
+<path d="M-4.75 -11.3 A6.83 14.73 0 0 1 5.49 -9.52" stroke="#ffddb1" stroke-width="0.58" stroke-opacity="0.66" stroke-linecap="round" fill="none"/>
+</g>
+<g transform="translate(60.16 11.9) rotate(127)">
+<path d="M7.62 -12.7L43.05 -12.32A5.17 12.32 0 0 1 43.05 12.32L7.62 12.7A5.33 12.7 0 0 1 7.62 -12.7Z" fill="url(#wall)"/>
+<path d="M42.79 -12.19A5.12 12.19 0 0 1 42.79 12.19" stroke="#923613" stroke-width="0.67" stroke-opacity="0.44" stroke-linecap="round" fill="none"/>
+<path d="M0 -14.1L16 -13.84A6.37 13.84 0 0 1 16 13.84L0 14.1A6.48 14.1 0 0 1 0 -14.1Z" fill="url(#wall)"/>
+<path d="M15.7 -13.84L18.03 -12.7A5.84 12.7 0 0 1 18.03 12.7L15.7 13.84A6.37 13.84 0 0 1 15.7 -13.84Z" fill="url(#rim)"/>
+<path d="M18.16 -12.7A5.84 12.7 0 0 1 18.16 12.7" stroke="#74250b" stroke-width="0.55" stroke-opacity="0.65" stroke-linecap="round" fill="none"/>
+<path d="M16.51 -13.59A6.25 13.59 0 0 1 16.51 13.59" stroke="#ffeaca" stroke-width="0.35" stroke-opacity="0.45" stroke-linecap="round" fill="none"/>
+<path d="M0 -15.56L4.7 -15.56A7.16 15.56 0 0 1 4.7 15.56L0 15.56A7.16 15.56 0 0 1 0 -15.56Z" fill="url(#rim)"/>
+<path d="M5.33 -14.35A6.6 14.35 0 0 1 5.33 14.35" stroke="#6d2a15" stroke-width="0.8" stroke-opacity="0.74" stroke-linecap="round" fill="none"/>
+<path d="M4.7 -15.11A6.95 15.11 0 0 1 4.7 15.11" stroke="#fee8d0" stroke-width="0.5" stroke-opacity="0.56" stroke-linecap="round" fill="none"/>
+<ellipse cx="0" cy="0" rx="7.13" ry="15.49" fill="url(#face)"/>
+<ellipse cx="0" cy="0" rx="6.48" ry="14.1" fill="#7b2b10"/>
+<ellipse cx="-0.2" cy="0" rx="6.34" ry="13.77" fill="url(#seal)"/>
+<ellipse cx="-0.62" cy="0" rx="5.49" ry="11.94" fill="url(#inside)"/>
+<path d="M2.92 -9.52 Q7.24 -2.54 3.81 7.62" stroke="#dec4ac" stroke-width="0.45" stroke-opacity="0.42" stroke-linecap="round" fill="none"/>
+<path d="M-4.56 -11.3 A6.54 14.73 0 0 1 5.26 -9.52" stroke="#ffddb1" stroke-width="0.58" stroke-opacity="0.66" stroke-linecap="round" fill="none"/>
+</g>
+</g>
+</svg>

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Заявка № 853933 · Плазма Онлайн · Демо</title>
+  <link rel="icon" href="./icon.svg">
+  <link rel="preload" href="./fonts/inter-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+  <script type="module" src="./app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#goods">Перейти к товарам</a>
+  <header>
+    <div class="wrap mast">
+      <div class="brand"><img src="./icon.svg" alt="" width="39" height="39">
+        <div>ПЛАЗМА ОНЛАЙН<small>кабинет покупателя</small></div>
+      </div>
+      <a class="primary jump" href="#goods"><span data-icon="list"></span>К товарам</a>
+      <form id="search" role="search">
+        <input type="search" id="query" aria-label="Поиск по заявке" placeholder="Название или артикул" autocomplete="off" maxlength="150">
+        <button type="submit" aria-label="Найти в заявке" data-icon="search"></button>
+      </form>
+      <button class="head-action" id="payer" aria-label="Реквизиты покупателя"><span data-icon="user"></span><span>Реквизиты</span></button>
+      <button class="head-action" id="print" aria-label="Печать заявки"><span data-icon="print"></span><span>Печать</span></button>
+    </div>
+  </header>
+  <main class="wrap">
+    <div id="loading" role="status">Загружаем заявку…</div>
+    <noscript>Для просмотра заявки включите JavaScript и обновите страницу.</noscript>
+    <div id="cabinet" hidden>
+      <div class="heading">
+        <div>
+          <h1 id="title"></h1>
+          <button class="customer" id="buyer"><span id="buyer-name"></span><span data-icon="next"></span></button>
+        </div>
+        <button class="demo" id="demo" aria-haspopup="dialog"><span data-icon="switch"></span>Демо<span class="desktop"> · Сменить этап</span><span data-icon="down"></span></button>
+      </div>
+      <div id="overview"></div>
+      <section id="goods" tabindex="-1" aria-labelledby="goods-title">
+        <div class="section-head">
+          <h2 id="goods-title">Состав заявки</h2>
+          <div class="eta"><span data-icon="truck"></span>
+            <select aria-label="Срок отгрузки после оплаты" id="eta"></select><span data-icon="down"></span>
+          </div>
+        </div>
+        <div id="filters" role="group" aria-label="Отбор товаров"></div>
+        <div id="results"></div>
+        <p id="live" role="status" class="sr"></p>
+      </section>
+    </div>
+  </main>
+  <footer class="wrap"><span>Демонстрационный кабинет · Все данные учебные</span><a href="#top" id="up">Наверх<span data-icon="up"></span></a></footer>
+  <dialog id="detail" aria-labelledby="dialog-title">
+    <div class="dialog-head"><h2 id="dialog-title"></h2><button aria-label="Закрыть" id="close" data-icon="close"></button></div>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
