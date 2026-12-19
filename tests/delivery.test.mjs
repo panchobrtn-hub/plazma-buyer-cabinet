@@ -2,10 +2,30 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { projectOrder } from '../src/order.mjs';
-import { invoiceQuote, invoiceDownloadLabel, methods, selectedDelivery, checkoutQuote, issueSelection } from '../src/delivery.mjs';
+import { invoiceQuote, invoiceDownloadLabel, methods, selectedDelivery, checkoutQuote, issueSelection, paidDemo, matchedDemo } from '../src/delivery.mjs';
 import { timeline } from '../src/notifications.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
+
+test('После подбора тройника оплаченный счёт по-прежнему содержит только девять позиций',()=>{
+  const original=projectOrder(order);
+  const baseline=structuredClone(original);
+  const complete=matchedDemo(original);
+  assert.deepEqual(original,baseline);
+  assert.deepEqual(complete.originalInvoiceOrder,paidDemo(original));
+  assert.equal(complete.processedCount,10);
+  assert.equal(complete.items.filter(item=>item.status==='matched').length,10);
+  assert.equal(complete.items[9].supplierSku,'DEMO-010');
+  assert.equal(complete.proposal.lineTotalKopecks,200_000);
+  assert.equal(complete.totalKopecks,13_378_600);
+  assert.deepEqual(complete.shippingGroups.map(group=>group.itemIds),[[1,2,3,4,5,6,7,8,9],[10]]);
+  assert.match(invoiceDownloadLabel(complete),/оплаченный счёт на 9/);
+  for(const {id} of methods) {
+    assert.deepEqual(checkoutQuote(complete,id),invoiceQuote(paidDemo(original),id));
+    assert.equal(invoiceQuote(complete,id).goods,13_178_600);
+  }
+  assert.throws(()=>matchedDemo(projectOrder(order,'received')));
+});
 
 test('Доставка добавляется один раз к девяти товарам и не меняет заявку', () => {
   const view = projectOrder(order);

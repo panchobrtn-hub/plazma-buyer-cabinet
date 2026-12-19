@@ -1,7 +1,7 @@
 import { channels, preference, timeline, notificationInbox } from './notifications.mjs';
 import { paginate, pageNumbers } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
-import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo } from './delivery.mjs';
+import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo, matchedDemo } from './delivery.mjs';
 import { prepareInvoicePrint } from './invoice-print.mjs';
 import { createOrderHistory } from './history.mjs';
 import { openChat } from './chat.mjs';
@@ -66,6 +66,7 @@ const stages = [
   ['received', 'Заявка получена', 'Список передан поставщику, цен пока нет'],
   ['partial', 'Подбор товаров · 9 из 10', 'Промежуточный счёт готов, по десятой позиции ждём цену'],
   ['paid', 'Счёт оплачен', 'Готовим к отгрузке 9 позиций, по десятой ждём цену'],
+  ['matched', 'Подобраны все 10 позиций', 'Девять готовы к отгрузке, на тройник есть отдельное предложение'],
 ];
 let view;
 let loadingStage = false;
@@ -118,7 +119,8 @@ function notifications() {
   function preview(internal) {
     $('example-label').textContent='Пример следующего сообщения · '+(internal?'В кабинете':channels.get(alerts.value));
     $('example-text').textContent=internal
-      ? (pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
+      ? (view.proposal ? 'Выставлен отдельный счёт на тройник DN160/110. Проверьте его в кабинете.'
+        : pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
       : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
   }
   inbox.open(view);
@@ -138,6 +140,11 @@ function notifications() {
   };
 }
 function shipping() {
+  if (view.proposal) {
+    show('Готовность к отгрузке',`<p>Позиции № 1–9 из оплаченного счёта готовы к отгрузке. Способ получения — ${safe(checkoutQuote(view,delivery.id).method.name)}.</p>
+      <p class="note">Позиция № 10 · Тройник DN160/110. Отгрузка через ${safe(term(view.proposal))} после оплаты отдельного счёта. Доставка этой позиции пока не рассчитана.</p>`);
+    return;
+  }
   show('Отгрузка после оплаты', `<p>Сроки отгрузки указаны в рабочих днях после оплаты для каждой группы товаров.</p>
     <dl class="shipping-summary">${view.shippingGroups.map(group=>`<div>
       <dt>${safe(term(group))}<small>Позиции № ${group.itemIds.join(', ')}</small></dt>
@@ -214,6 +221,7 @@ function showItem(item) {
       : `<h3>${view.stage === 'received' ? 'Ожидает подбора' : 'Подбираем товар'}</h3>
         <p>Когда поставщик подтвердит товар, здесь появятся цена и срок отгрузки. Сейчас эта позиция ${view.invoice ? 'не входит в счёт' : 'не учтена в сумме'}.</p>`}
       ${!matched ? `<button id="item-alert" class="text-link">${icon('bell')}Настроить уведомления</button>` : ''}
+      ${item.separateOffer ? '<p class="note">Учебное предложение. Тройники не входят в оплаченный счёт. Проверьте характеристики и дождитесь отдельного счёта на эту позицию. Доставка пока не рассчитана.</p>' : ''}
       ${!matched && view.invoice && view.processedCount===9 ? simulator() : ''}
       <p class="note">Изображение схематичное. Сверяйте размеры и характеристики по названию.</p>`);
   if (!matched) $('item-alert').onclick=notifications;
@@ -267,11 +275,14 @@ $('content').addEventListener('submit',async e=>{
 
 function progress() {
   const first = view.stage === 'received';
-  const labels = ['Получена', 'Подбор товаров', 'Итоговое предложение'];
-  const current = first ? 0 : 1;
+  const paid = view.paymentStatus==='paid';
+  const labels = ['Получена', 'Подбор товаров', view.proposal ? 'Часть товаров готова к отгрузке' : 'Подготовка к отгрузке'];
+  const current = first ? 0 : view.proposal ? 2 : 1;
   return `<ol class="steps" aria-label="Ход обработки">${labels.map((text,i) =>
     `<li class="${i < current ? 'done' : i === current ? 'current' : ''}" ${i===current?'aria-current="step"':''}>
-      <span class="dot">${i < current ? icon('check') : ''}</span>${text}</li>`).join('')}</ol>`;
+      <span class="dot">${i < current ? icon('check') : ''}</span>
+      <span class="step-text">${text}${i===1 && paid ? `<span class="part-paid">${icon('check')}Часть товаров оплачена</span>` : ''}</span>
+    </li>`).join('')}</ol>`;
 }
 function overview() {
   const {stage, processedCount, totalCount, totalKopecks, invoice} = view;
@@ -279,8 +290,13 @@ function overview() {
   const pending = view.items.filter(item => item.status === 'pending');
   const first = stage === 'received';
   const label = first ? 'Заявка получена' : `Подобрано ${processedCount} из ${totalCount} позиций`;
-  const next = invoice && pending.length===1
-    ? `<button class="pending" data-item="${pending[0].id}">
+  const next = view.proposal
+    ? `<button class="offer-card new-offer" data-item="10">
+      ${picture(view.proposal)}<span><b>Новое предложение · учебная цена</b>
+      Тройник DN160/110 · 4 шт. × ${price(view.proposal.unitPriceKopecks)} = ${price(view.proposal.lineTotalKopecks)}
+      <small>Отгрузка через ${safe(term(view.proposal))} после оплаты</small></span>${icon('next')}</button>`
+    : invoice && pending.length===1
+    ? `<button class="offer-card pending" data-item="${pending[0].id}">
          ${picture(pending[0])}<span><b>Ещё подбираем</b>
          ${safe(pending[0].clientName)} · ${qty(pending[0])}</span>${icon('next')}</button>`
     : invoice && !pending.length ? '<p class="hint">Все товары вошли в счёт. Проверьте состав и реквизиты.</p>'
@@ -290,19 +306,23 @@ function overview() {
   const quote = checkoutQuote(view,delivery.id);
   const deliveryInfo = quote ? `${icon('truck')}<span>Способ доставки <b>${quote.method.name}</b>${quote.method.eta ?
     `<span class="arrival">${quote.method.eta} после отгрузки</span>` : ''}</span>` : '';
-  const action = paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена тройника.' :
+  const action = view.proposal ? '9 оплаченных позиций готовы к отгрузке. Проверьте предложение по тройнику и дождитесь отдельного счёта.' :
+    paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена тройника.' :
     'Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.';
-  const note = paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
+  const note = view.proposal ? 'Этот счёт закрывает первые 9 позиций. Доставка тройников пока не рассчитана.' :
+    paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
     'Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.';
   const totals = quote ? `<div class="bill-lines">
-      <div><span>Товары · ${processedCount} позиций</span><b>${amount}</b></div>
+      <div><span>Товары · ${(view.originalInvoiceOrder ?? view).processedCount} позиций</span><b>${price(quote.goods)}</b></div>
       <div><span>Доставка</span><b id="delivery-cost">${deliveryPrice(quote.method)}</b></div>
     </div>
     <div class="total bill-total"><span>${paid ? 'Оплачено' : 'Итого'}</span> ${price(quote.amount)}</div>` : '';
   $('overview').innerHTML = `<section class="status-panel" aria-label="Обработка заявки">
-      <div><h2>${label}</h2>${invoice && pending.length===1 ? `<p class="next-action">${action}</p>` : ''}</div>
+      <div><h2>${label}</h2>${invoice && (pending.length===1 || view.proposal) ? `<p class="next-action">${action}</p>` : ''}</div>
       ${progress()}${next}
-      ${processedCount ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('box')}
+      ${view.proposal ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('box')}
+        <span>Все 10 позиций без доставки <b>${amount}</b></span>${icon('info')}</button>`
+        : processedCount ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('box')}
         <span>Отгрузка после оплаты <b>${view.shippingGroups.map(group=>
           `<span>${group.count} поз. за ${safe(term(group).replace(' рабочих ', ' раб. '))}</span>`).join('')}</b></span>
         ${icon('info')}</button>` : ''}
@@ -313,7 +333,7 @@ function overview() {
     ${invoice ? `<div class="invoice-title">Счёт № ${safe(invoice.number)} ${paid ?
       `<span class="tag paid">${icon('check')}Оплачен</span>` : '<span class="tag">Не оплачен</span>'}</div>
       ${totals}
-      ${pending.length ? `<p>${note}</p>` : ''}
+      ${pending.length || view.proposal ? `<p>${note}</p>` : ''}
       <a class="primary download" href="./invoice-${quote.variant}.pdf" download="${safe(invoice.number)}-${quote.variant}.pdf">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
       <div class="invoice-actions">
         <button id="print-invoice" aria-label="Распечатать счёт">${icon('print')}Распечатать</button>
@@ -329,7 +349,7 @@ function overview() {
   if (invoice) {
     $('share-invoice').onclick = shareInvoice;
     $('print-invoice').onclick = () => {
-      prepareInvoicePrint(view, quote);
+      prepareInvoicePrint(view.originalInvoiceOrder ?? view, quote);
       document.body.classList.add('print-invoice');
       try { window.print(); }
       catch { finishInvoicePrint(); $('live').textContent = 'Печать недоступна. Скачайте PDF счёта.'; }
@@ -363,7 +383,7 @@ function row(item) {
   return `<tr data-item="${item.id}" class="${matched?'':'waiting'}">
     <th scope="row"><button class="open-item" aria-haspopup="dialog">
       <span class="index">${item.id}</span>${picture(item)}<span class="requested"><small>Вы запросили</small>${name}</span></button></th>
-    <td class="offer">${matched ? `<small>Предложено</small>${safe(item.supplierName)}<span class="sku">Арт. ${safe(item.supplierSku)}</span>`
+    <td class="offer">${matched ? `<small>Предложено</small>${safe(item.supplierName)}<span class="sku">Арт. ${safe(item.supplierSku)}${item.separateOffer ? ' · Отдельный счёт ожидается' : ''}</span>`
      : `<span class="wait">${icon('clock')}${view.stage==='received'?'Ожидает подбора':'Идёт подбор'}</span><span class="sku">${view.invoice?'Не входит в счёт':'Цена пока неизвестна'}</span>`}</td>
     <td class="qty"><small>Кол-во</small>${qty(item)}</td>
     ${matched ? `<td class="unit"><small>Цена за шт.</small>${price(item.unitPriceKopecks)}</td>
@@ -565,14 +585,14 @@ async function load(stage='partial',arrow) {
     notice.textContent='Загружаем этап…';
   }
   try {
-    const sourceStage = stage==='paid' ? 'partial' : stage;
+    const sourceStage = stage==='paid' || stage==='matched' ? 'partial' : stage;
     const response=await fetch(route+'?stage='+sourceStage,{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if (!response.ok) throw new Error('order');
     const snapshot=await response.json();
     if (snapshot.stage!==sourceStage || snapshot.number!=='853933') throw new Error('stage');
     if (fromMenu && (!dialog.open || !controls[0]?.isConnected)) return;
     if (arrow && dialog.open) return;
-    state(stage==='paid' ? paidDemo(snapshot) : snapshot);
+    state(stage==='matched' ? matchedDemo(snapshot) : stage==='paid' ? paidDemo(snapshot) : snapshot);
     if (switching) {
       if (fromMenu) dialog.close();
       $('live').textContent = (stage==='paid' ? 'Счёт оплачен. ' : '') + $('overview').querySelector('h2').textContent;

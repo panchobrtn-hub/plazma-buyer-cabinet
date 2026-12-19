@@ -8,6 +8,7 @@ export const methods = [
 // Доставка не входит в счётчик товарных позиций.
 export function invoiceDownloadLabel(order) {
   if (!order.invoice) return '';
+  if (order.originalInvoiceOrder) return 'Скачать оплаченный счёт на 9 позиций';
   return order.processedCount < order.totalCount ? 'Скачать промежуточный счёт' : 'Скачать счёт';
 }
 
@@ -17,6 +18,29 @@ export function paidDemo(snapshot) {
     throw new Error('Для показа оплаты нужен учебный счёт');
   }
   return {...snapshot,stage:'paid',paymentStatus:'paid'};
+}
+
+// Отдельный момент демонстрации. Состав уже оплаченного счёта не пересчитываем.
+export function matchedDemo(snapshot) {
+  const originalInvoiceOrder = paidDemo(snapshot);
+  const tee = snapshot.items.find(item => item.id===10 && item.status==='pending');
+  if (!tee || tee.quantity!==4 || snapshot.processedCount!==9 || snapshot.totalCount!==10) {
+    throw new Error('Для примера нужна исходная заявка с тройником в подборе');
+  }
+  const unitPriceKopecks = 50_000;
+  const proposal = {...tee, status:'matched', supplierName:'Тройник канализационный ПВХ DN160/110 45°',
+    supplierSku:'DEMO-010', unitPriceKopecks, lineTotalKopecks:tee.quantity*unitPriceKopecks,
+    shippingEta:'3-4 рабочих дня после оплаты', separateOffer:true};
+  const ready = snapshot.items.filter(item=>item.status==='matched');
+  const readyEta = 'Готово к отгрузке';
+  return {...originalInvoiceOrder, stage:'matched', originalInvoiceOrder, proposal,
+    processingNote:'Девять позиций готовы к отгрузке. На тройник ожидается отдельный счёт.',
+    items:snapshot.items.map(item=>item.id===tee.id ? proposal : {...item,shippingEta:readyEta}),
+    processedCount:snapshot.totalCount, totalKopecks:snapshot.totalKopecks+proposal.lineTotalKopecks,
+    shippingGroups:[
+      {shippingEta:readyEta,count:ready.length,totalKopecks:snapshot.totalKopecks,itemIds:ready.map(item=>item.id)},
+      {shippingEta:proposal.shippingEta,count:1,totalKopecks:proposal.lineTotalKopecks,itemIds:[proposal.id]},
+    ]};
 }
 
 // Ветка демонстрации по запросу покупателя. Базовый снимок подбора остаётся без счёта.
@@ -33,6 +57,7 @@ export function issueSelection(snapshot) {
 
 export function invoiceQuote(order, methodId) {
   if (!order.invoice) return null;
+  if (order.originalInvoiceOrder) return invoiceQuote(order.originalInvoiceOrder,methodId);
   const method = methods.find(option => option.id === methodId);
   if (!method) throw new RangeError('Неизвестный способ доставки');
   const amount = order.totalKopecks + method.feeKopecks;

@@ -11,10 +11,22 @@ function reason(item) {
   return [why || 'Причина задержки не указана.', when ? 'Ответ ожидается ' + when + '.' : 'Срок ответа не указан.'].join(' ');
 }
 
+function offerSummary(item) {
+  return `Позиция № ${item.id} — ${item.clientName}, ${item.quantity} ${item.unit} × ${money(item.unitPriceKopecks)} = ${money(item.lineTotalKopecks)}. ` +
+    'Проверьте предложение и дождитесь отдельного счёта. Он пока не выставлен.';
+}
+
+function readyForShipment(order) {
+  return `Первые ${order.originalInvoiceOrder.processedCount} позиций оплачены и готовы к отгрузке.`;
+}
+
 function progress(order) {
   const waiting = order.items.filter(item => item.status === 'pending');
   const count = order.processedCount;
   const result = ['Подобрано ' + count + ' из ' + order.totalCount + ' позиций.'];
+  if (order.proposal) {
+    return [...result,readyForShipment(order),offerSummary(order.proposal)].join('\n\n');
+  }
   if (order.stage === 'received') {
     result.push('Заявка получена. Подбор ещё не начался.');
   } else if (waiting.length === 1) {
@@ -35,6 +47,10 @@ function progress(order) {
 
 // Общая сводка нужна только для вопроса о состоянии заявки.
 function topicReply(order, methodId, text) {
+  const extra = order.proposal;
+  if (extra && /^(что по тройнику|что с тройником|цена тройника|сколько стоит тройник|что с (10-й|десятой) позицией)$/.test(text)) {
+    return offerSummary(extra);
+  }
   if (text === initialQuestion.toLowerCase() ||
       /^(что в подборе|что (уже )?подобрано|что (с|со) (моим )?заказом|(какой )?статус( заказа| заявки)?|сколько (позиций )?подобрано|подбор товаров)$/.test(text)) {
     return progress(order);
@@ -45,10 +61,15 @@ function topicReply(order, methodId, text) {
     const quote = checkoutQuote(order, methodId);
     if (!quote) return 'Способ доставки можно выбрать, когда появятся подобранные товары.';
     const { method } = quote;
-    return method.name + ' — ' + (method.feeKopecks ? money(method.feeKopecks) : 'бесплатно') +
+    const delivery = method.name + ' — ' + (method.feeKopecks ? money(method.feeKopecks) : 'бесплатно') +
       '. ' + (method.eta ? 'В пути ' + method.eta + ' после отгрузки.' : 'Забрать товары можно после уведомления о готовности.');
+    return extra ? `Способ получения ${order.originalInvoiceOrder.processedCount} оплаченных позиций зафиксирован. ${delivery} Для тройника условия доставки нужно уточнить.` : delivery;
   }
-  if (/^(отгрузка|(какие )?сроки отгрузки|(какой )?срок отгрузки|когда (будет )?отгрузка|когда (отправите|отгрузите)( заказ| товар| товары)?)$/.test(text) && order.shippingGroups.length) {
+  const shipping = /^(отгрузка|(какие )?сроки отгрузки|(какой )?срок отгрузки|когда (будет )?отгрузка|когда (отправите|отгрузите)( заказ| товар| товары)?)$/.test(text);
+  if (extra && (shipping || /^((какой )?срок отгрузки тройника|когда (будет )?отгрузка тройника|когда (отправите|отгрузите) тройник)$/.test(text))) {
+    return readyForShipment(order) + ` Отгрузка тройника — через ${extra.shippingEta.replace('-', '–')} по отдельному счёту.`;
+  }
+  if (shipping && order.shippingGroups.length) {
     return order.shippingGroups.map(group => 'Позиции № ' + group.itemIds.join(', ') + ' — ' +
       (group.shippingEta?.replace('-', '–') || 'срок уточняется') + '.').join('\n') +
       (order.processedCount < order.totalCount ? '\nПо остальным товарам срок пока неизвестен.' : '');
@@ -58,6 +79,10 @@ function topicReply(order, methodId, text) {
       ? 'Счёт ещё не сформирован. Выберите доставку, нажмите «Скачать промежуточный счёт» и проверьте позиции перед скачиванием.'
       : 'Счёт пока не выставлен. Дождитесь первых предложений.';
     const quote = checkoutQuote(order, methodId);
+    if (extra) {
+      return `Счёт № ${order.invoice.number} за ${order.originalInvoiceOrder.processedCount} позиций на ${money(quote.amount)} оплачен. ` +
+        `Способ получения — ${quote.method.name}.\n\n${offerSummary(extra)}\n\nВсего за товары без доставки — ${money(order.totalKopecks)}.`;
+    }
     return 'Счёт № ' + order.invoice.number + ' на ' + money(quote.amount) +
       (order.paymentStatus === 'paid' ? ' оплачен.' : ' пока не оплачен.') + ' Способ получения — ' + quote.method.name + '.';
   }
@@ -85,7 +110,7 @@ export function chatTurn(order, methodId, question, awaitingChoice = false, mana
   const known = waiting.filter(item => item.pendingReason?.trim() || item.expectedReplyAt?.trim());
   const details = known.length
     ? known.map(item => (waiting.length > 1 ? item.clientName + ' — ' : '') + reason(item)).join('\n')
-    : unknownDelay;
+    : order.proposal ? 'У меня нет точного ответа на этот вопрос.' : unknownDelay;
   return {answer: details + '\n\nПозвать менеджера?', offerManager: true};
 }
 

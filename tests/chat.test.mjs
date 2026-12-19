@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { chatTurn, orderReply } from '../src/chat.mjs';
-import { issueSelection, paidDemo } from '../src/delivery.mjs';
+import { issueSelection, paidDemo, matchedDemo } from '../src/delivery.mjs';
 import { projectOrder } from '../src/order.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json', import.meta.url)));
@@ -120,4 +120,35 @@ test('Оплата девяти позиций не завершает подб�
   const delivery = reply(paid, 'Доставка', 'cdek');
   assert.match(delivery, /СДЭК/i);
   assert.match(delivery, /\b700(?:[,.]00)? ?₽/);
+});
+
+test('Полный подбор не означает, что оплачена и готова к отгрузке десятая позиция', () => {
+  const view = matchedDemo(projectOrder(order));
+  const answer = reply(view);
+  assert.match(answer,/Подобрано 10 из 10/);
+  assert.match(answer,/9 позиций оплачены и готовы к отгрузке/);
+  assert.match(answer,/№ 10.*Тройник DN160\/110.*4 шт\. × 500 ₽ = 2 000 ₽/);
+  assert.match(answer,/Проверьте предложение.*отдельного счёта.*не выставлен/);
+  assert.doesNotMatch(answer,/отгрузке 10 позиций|10 позиций оплачены|уточняем цену|причина задержки/i);
+  assert.match(reply(view,'Что с тройником?'),/2 000 ₽/);
+  const shipping = reply(view,'Отгрузка');
+  assert.match(shipping,/9 позиций оплачены и готовы/);
+  assert.match(shipping,/тройника.*3–4 рабочих дня после оплаты.*отдельному счёту/);
+  const unknown = chatTurn(view,'pickup','Можно изменить адрес?');
+  assert.equal(unknown.offerManager,true);
+  assert.doesNotMatch(unknown.answer,/причина задержки/i);
+});
+
+test('Сумма оплаченного счёта отделена от нового предложения и общей стоимости товаров', () => {
+  const view = matchedDemo(projectOrder(order));
+  for (const [id,amount] of [['pickup','131 786'],['cdek','132 486'],['express','132 986']]) {
+    const invoice = reply(view,'Счёт и оплата',id);
+    assert.ok(invoice.includes('DEMO-853933 за 9 позиций на ' + amount + ' ₽ оплачен'));
+    assert.match(invoice,/№ 10.*2 000 ₽.*не выставлен/);
+    assert.match(invoice,/без доставки — 133 786 ₽/);
+    assert.doesNotMatch(invoice,/133 786 ₽ оплачен/);
+    const delivery = reply(view,'Доставка',id);
+    assert.match(delivery,/9 оплаченных позиций/);
+    assert.match(delivery,/тройника условия доставки нужно уточнить/);
+  }
 });

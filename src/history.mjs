@@ -45,7 +45,7 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
   const back = label => `<button class="history-back" id="history-back">${icon('next')}${label}</button>`;
   const status = '<span class="order-state received">Получен</span>';
   const preview = (order, query) => {
-    const match = order.items.find(item => matchesOrder({...order, items:[item]},query)) || order.items[0];
+    const match = (!query && order.proposal) || order.items.find(item => matchesOrder({...order, items:[item]},query)) || order.items[0];
     const name = match.clientName || match.supplierName;
     return `<span class="order-preview">${picture(match)}<span>${safe(name)}</span></span>`;
   };
@@ -53,8 +53,10 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
   return function openOrders(view, quote) {
     let query = '';
     const progress = view.processedCount ? `Подобрано ${view.processedCount} из ${view.totalCount}` : 'Заявка получена';
+    const extra = view.proposal;
     const total = quote ? price(quote.amount) : view.processedCount ? price(view.totalKopecks) : 'Цена уточняется';
-    const currentInfo = view.invoice ? (view.paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен') :
+    const currentInfo = extra ? `Оплачено за ${view.originalInvoiceOrder.processedCount} позиций` :
+      view.invoice ? (view.paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен') :
       (view.processedCount ? 'Предварительно' : 'Без счёта');
 
     function orderButton(order) {
@@ -64,6 +66,7 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
           <span class="order-id"><b>№ ${safe(order.number)}</b>
             ${active ? '<span class="order-state active">Текущая заявка</span>' : status}</span>
           <span class="order-meta">${active ? progress : order.date + ' · ' + order.items.length + ' позиции'}</span>
+          ${active && extra ? `<span class="order-meta">Первые ${view.originalInvoiceOrder.processedCount} позиций готовы к отгрузке. Проверьте предложение по позиции № ${extra.id} на ${price(extra.lineTotalKopecks)}. Отдельный счёт пока не выставлен.</span>` : ''}
           ${preview(order,query)}
         </span>
         <span class="order-amount"><b>${active ? total : price(order.totalKopecks)}</b>

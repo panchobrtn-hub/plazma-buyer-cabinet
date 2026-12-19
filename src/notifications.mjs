@@ -5,6 +5,12 @@ export const channels = new Map([
 ]);
 
 export function timeline(order) {
+  if (order.originalInvoiceOrder) {
+    const log = timeline(order.originalInvoiceOrder);
+    log.push(['9 позиций готовы к отгрузке','Все товары из оплаченного счёта готовы. Согласуйте получение с менеджером.','done']);
+    log.push(['Подобрано 10 из 10','Тройник DN160/110 — 4 шт. по 500 ₽. Проверьте предложение на 2 000 ₽. Отдельный счёт пока не выставлен.','done']);
+    return log;
+  }
   const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Проверьте реквизиты покупателя.`, 'done']];
   const partial = order.processedCount < order.totalCount;
   const pendingTee = order.invoice && order.processedCount === 9 && order.totalCount === 10;
@@ -33,15 +39,18 @@ export function notificationInbox() {
   let read;
   return {
     open(order) {
-      read = {number:order.number, count:order.processedCount, invoice:order.invoice?.number,
-        paid:order.paymentStatus==='paid'};
+      read = {number:order.number, count:(order.originalInvoiceOrder ?? order).processedCount,
+        invoice:order.invoice?.number, paid:order.paymentStatus==='paid', matched:!!order.originalInvoiceOrder};
     },
     unread(order) {
       if (!read || read.number !== order.number) return timeline(order).length;
-      read.count = Math.min(read.count, order.processedCount);
+      const previous = order.originalInvoiceOrder ?? order;
+      read.count = Math.min(read.count, previous.processedCount);
+      read.matched = read.matched && !!order.originalInvoiceOrder;
       if (read.invoice !== order.invoice?.number) read.invoice = undefined;
       read.paid = read.paid && !!read.invoice && order.paymentStatus==='paid';
-      return Number(order.processedCount > read.count)
+      return Number(previous.processedCount > read.count)
+        + (order.originalInvoiceOrder && !read.matched ? 2 : 0)
         + Number(!!order.invoice && order.invoice.number !== read.invoice)
         + Number(!!order.invoice && order.paymentStatus==='paid' && !read.paid);
     }

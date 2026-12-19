@@ -3,7 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { timeline, channels, preference, notificationInbox } from '../src/notifications.mjs';
 import { projectOrder } from '../src/order.mjs';
-import { issueSelection, paidDemo } from '../src/delivery.mjs';
+import { issueSelection, paidDemo, matchedDemo } from '../src/delivery.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
 test('Журнал идёт от раннего события к последнему и не показывает будущие события', () => {
@@ -70,6 +70,25 @@ test('У счёта на четыре позиции отдельное собы
   inbox.open(four);
   assert.equal(inbox.unread(four),0);
   assert.equal(inbox.unread(projectOrder(order)),2);
+});
+
+test('Новая цена и готовность к отгрузке добавлены после оплаты первого счёта',()=>{
+  const snapshot=projectOrder(order);
+  const paid=paidDemo(snapshot);
+  const matched=matchedDemo(snapshot);
+  const events=timeline(matched);
+  assert.deepEqual(events.slice(0,4),timeline(paid));
+  assert.deepEqual(events.slice(4).map(([title,,state])=>[title,state]),
+    [['9 позиций готовы к отгрузке','done'],['Подобрано 10 из 10','done']]);
+  const inbox=notificationInbox();
+  inbox.open(projectOrder(order,'received'));
+  assert.equal(inbox.unread(matched),5);
+  inbox.open(paid);
+  assert.equal(inbox.unread(matched),2);
+  inbox.open(matched);
+  assert.equal(inbox.unread(matched),0);
+  assert.equal(inbox.unread(paid),0);
+  assert.equal(inbox.unread(matched),2);
 });
 
 test('В хранилище только код одного канала, отключение удаляет настройку', () => {
