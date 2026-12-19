@@ -2,7 +2,8 @@ import { parseLines, textRows } from './import-lines.mjs';
 
 const $ = id => document.getElementById(id);
 const limit = 100;
-const blank = () => ({name:'',quantity:'',unit:''});
+const blank = () => ({name:'',quantity:'',unit:'шт.'});
+const units = [['шт.','Штуки'],['м','Метры'],['кг','Килограммы']];
 const maxSize = 5 * 1024 * 1024;
 const sample = [
   ['Наименование','Количество','Ед. изм.'],
@@ -11,11 +12,30 @@ const sample = [
   ['Тройник DN160/110 45°','4','шт.'],
 ];
 
-function valid(field, raw) {
-  const value = raw.trim();
-  if (field === 'name') return value.length > 0 && value.length <= 300;
-  if (field === 'unit') return value.length > 0 && value.length <= 20;
-  return /^\d{1,7}([.,]\d{1,4})?$/.test(value) && Number(value.replace(',','.')) > 0;
+// Из файла могут прийти и другие единицы, например литры. Не меняем их на штуки.
+export function requestUnit(raw) {
+  const value = String(raw ?? '').trim();
+  const key = value.toLowerCase().replace(/\.$/,'');
+  if (!key || /^(шт|штук[аи]?|pcs?)$/.test(key)) return 'шт.';
+  if (/^(м|m|метр(а|ы|ов)?)$/.test(key)) return 'м';
+  if (/^(кг|kg|килограмм(а|ы|ов)?)$/.test(key)) return 'кг';
+  return value;
+}
+
+export function rowProblems({name,quantity,unit}, index) {
+  const errors = {};
+  const amount = quantity.trim().replace(',','.');
+  if (!name.trim()) errors.name = 'Укажите наименование товара в строке ' + index + '.';
+  else if (name.trim().length > 300) errors.name = 'Сократите наименование в строке ' + index + ' до 300 символов.';
+  if (!amount) errors.quantity = 'Укажите количество в строке ' + index + '.';
+  else if (!/^\d{1,7}(\.\d{1,4})?$/.test(amount)) {
+    errors.quantity = 'Проверьте количество в строке ' + index + '. Введите до 7 цифр до запятой и до 4 после.';
+  } else if (Number(amount) <= 0) {
+    errors.quantity = 'В строке ' + index + ' укажите количество больше нуля.';
+  }
+  if (!unit || unit.length > 20) errors.unit = 'Выберите единицу измерения в строке ' + index + '.';
+  if (!name.trim() && !amount) errors.name = errors.quantity = 'Укажите название товара и количество в строке ' + index + '.';
+  return errors;
 }
 
 async function extract(file) {
@@ -89,7 +109,9 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
         try {
           const lines = await extract(files[0]);
           if (!dialog.open || !input.isConnected) return;
-          if (lines) review(lines,'Сверьте строки с документом. При необходимости исправьте или добавьте позиции.');
+          if (lines) review(lines,'Сверьте строки с документом. ' + (lines.some(line=>!line.unit)
+            ? 'Там, где единица измерения не указана, выбраны штуки. Проверьте этот выбор.'
+            : 'При необходимости исправьте или добавьте позиции.'));
           else {
             $('import-error').textContent = 'В демо распознаются только документы с текстом.';
             $('scan-info').hidden = false;
@@ -117,7 +139,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
         zone.classList.remove('over');
         upload(event.dataTransfer.files);
       };
-      $('manual-items').onclick = () => review([blank()],'Укажите название, количество и единицу измерения.');
+      $('manual-items').onclick = () => review([blank()],'По умолчанию выбраны штуки. Для каждого товара можно выбрать метры или килограммы.');
       $('complete-sample').onclick = () => review(parseLines(sample),'Учебный пример. Все поля распознаны. Проверьте список.');
       $('check-sample').onclick = () => {
         const lines = parseLines(sample);
@@ -141,36 +163,40 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
       const form = $('review-items');
       $('import-back').onclick = choose;
       function update() {
-        let count = 0;
+        let hint = '';
         const rows = [...container.children];
         rows.forEach((row,i) => {
           row.querySelector('.line-index').textContent = i+1;
           const remove = row.querySelector('button');
           remove.setAttribute('aria-label','Убрать строку ' + (i+1));
           remove.disabled = rows.length === 1;
-          let check = false;
-          for (const field of row.querySelectorAll('input')) {
-            const invalid = !valid(field.className,field.value);
-            field.setAttribute('aria-invalid',String(invalid));
-            if (invalid) check = true;
+          const fields = [...row.querySelectorAll('input,select')];
+          const errors = rowProblems(Object.fromEntries(fields.map(field=>[field.className,field.value])), i+1);
+          for (const field of fields) {
+            const problem = errors[field.className];
+            field.setAttribute('aria-invalid',String(!!problem));
+            if (problem && !hint) hint = problem;
           }
-          if (check) count++;
         });
         $('more-items').disabled = rows.length >= limit;
-        $('review-status').textContent = count ? 'Проверьте выделенные поля. Строк для уточнения — ' + count :
-          'Позиций — ' + rows.length + '. Все поля заполнены.';
-        $('review-status').classList.toggle('missing', !!count);
-        $('create-request').disabled = !!count || !rows.length;
+        $('review-status').textContent = hint || 'Позиций — ' + rows.length + '. Все поля заполнены.';
+        $('review-status').classList.toggle('missing', !!hint);
+        $('create-request').disabled = !!hint || !rows.length;
       }
       function append(line) {
         const row = document.createElement('div');
         row.className = 'import-row';
         row.innerHTML = `<span class="line-index"></span>
           <label>Наименование<input class="name" maxlength="300" autocomplete="off"></label>
-          <label>Кол-во<input class="quantity" inputmode="decimal" maxlength="12" autocomplete="off"></label>
-          <label>Ед. изм.<input class="unit" maxlength="20" placeholder="шт." autocomplete="off"></label>
+          <label>Количество<input class="quantity" inputmode="decimal" maxlength="12" autocomplete="off"></label>
+          <label>Ед. измерения<select class="unit"></select></label>
           <button type="button">${icon('close')}</button>`;
         for (const field of row.querySelectorAll('input')) field.value = line[field.className] ?? '';
+        const picker = row.querySelector('.unit');
+        const unit = requestUnit(line.unit);
+        for (const [value,label] of units) picker.add(new Option(label,value));
+        if (!units.some(([value])=>value===unit)) picker.add(new Option(unit,unit));
+        picker.value = unit;
         row.querySelector('button').onclick = () => {row.remove();update();};
         container.append(row);
         return row;
@@ -206,8 +232,21 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
       <p>${order.parent ? 'Новые позиции не входят в исходный счёт.' : 'Цены и сроки появятся после подбора.'} Продавцу ничего не отправлено.</p>
       <ol>${order.items.map(item=>`<li><span>${safe(item.clientName)}</span><b>${safe(item.quantity)} ${safe(item.unit)}</b></li>`).join('')}</ol>
       <small>Доступно до обновления страницы в разделе «Мои заказы».</small>
-      <button class="primary" id="back-orders">Мои заказы</button></div>`);
+      <div class="created-actions">
+        ${order.parent ? '' : '<button class="primary" id="open-request" aria-haspopup="dialog">Перейти в заявку</button>'}
+        <button class="${order.parent ? 'primary' : 'demo'}" id="back-orders">Мои заказы</button>
+      </div></div>
+      ${order.parent ? '' : `<dialog id="request-notice" aria-labelledby="request-notice-title" aria-describedby="request-notice-text">
+        <div class="dialog-head"><h2 id="request-notice-title">Заявка № ${order.number}</h2>
+          <button id="close-notice" aria-label="Закрыть уведомление">${icon('close')}</button></div>
+        <p id="request-notice-text">В рабочей версии покупатель перейдет на страницу этой заявки</p>
+      </dialog>`}`);
     $('back-orders').onclick = orders;
+    if (!order.parent) {
+      const notice = $('request-notice');
+      $('open-request').onclick = () => notice.showModal();
+      $('close-notice').onclick = () => notice.close();
+    }
   }
 
   function renderSupplements() {
