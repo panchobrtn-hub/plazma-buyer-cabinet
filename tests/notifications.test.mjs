@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { timeline, channels, preference } from '../src/notifications.mjs';
+import { timeline, channels, preference, notificationInbox } from '../src/notifications.mjs';
 import { projectOrder } from '../src/order.mjs';
 import { issueSelection, paidDemo } from '../src/delivery.mjs';
 
@@ -36,6 +36,40 @@ test('Полный подбор отмечен как выполненный и 
   assert.equal(log[1][0],'Подобрано 10 из 10');
   assert.equal(log[1][2],'done');
   assert.doesNotMatch(log[1][1],/продолжается|ждём/);
+});
+
+test('Счётчик учитывает обновление подбора, счёт и оплату до открытия журнала', () => {
+  const inbox = notificationInbox();
+  const selecting = projectOrder(order,'selecting');
+  const issued = projectOrder(order);
+  const paid = paidDemo(issued);
+  assert.equal(inbox.unread(issued),3);
+  inbox.open(issued);
+  assert.equal(inbox.unread(issued),0);
+  assert.equal(inbox.unread(paid),1);
+  inbox.open(paid);
+  assert.equal(inbox.unread(issued),0);
+  assert.equal(inbox.unread(selecting),0);
+  assert.equal(inbox.unread(projectOrder(order,'received')),0);
+  assert.equal(inbox.unread(selecting),1);
+  inbox.open(selecting);
+  assert.equal(inbox.unread(issued),2);
+  assert.equal(inbox.unread(paid),3);
+  assert.equal(inbox.unread(paid),3);
+  inbox.open(paid);
+  assert.equal(inbox.unread(paid),0);
+});
+
+test('У счёта на четыре позиции отдельное событие, после сброса оно исчезает', () => {
+  const inbox = notificationInbox();
+  const selecting = projectOrder(order,'selecting');
+  const four = issueSelection(selecting);
+  inbox.open(selecting);
+  assert.equal(inbox.unread(four),1);
+  assert.equal(inbox.unread(selecting),0);
+  inbox.open(four);
+  assert.equal(inbox.unread(four),0);
+  assert.equal(inbox.unread(projectOrder(order)),2);
 });
 
 test('В хранилище только код одного канала, отключение удаляет настройку', () => {

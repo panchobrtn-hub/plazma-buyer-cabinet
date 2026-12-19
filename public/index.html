@@ -23,7 +23,10 @@
         <div>ПЛАЗМА ОНЛАЙН<small>кабинет покупателя</small></div>
       </div>
       <div class="shop-tools">
-        <button class="primary" id="store" aria-haspopup="dialog" title="В магазин"><span data-icon="store"></span>В магазин</button>
+        <div class="hint-anchor">
+          <button class="primary" id="store" aria-haspopup="dialog" aria-describedby="store-hint"><span data-icon="store"></span>В магазин</button>
+          <span id="store-hint" role="tooltip" hidden></span>
+        </div>
         <form id="search" role="search">
           <div class="query-box">
             <div id="completion" aria-hidden="true" hidden><span id="query-prefix"></span><span id="query-tail"></span></div>
@@ -36,7 +39,10 @@
         </form>
       </div>
       <button class="head-action" id="payer" aria-label="Реквизиты покупателя"><span data-icon="user"></span><span>Реквизиты</span></button>
-      <button class="head-action" id="news" aria-haspopup="dialog" aria-label="Уведомления по заявке" disabled><span data-icon="bell"></span><span>Уведомления</span></button>
+      <button class="head-action" id="news" aria-haspopup="dialog" aria-label="Уведомления по заявке" disabled>
+        <span class="news-icon"><span data-icon="bell"></span><span id="news-count" aria-hidden="true" hidden></span></span>
+        <span>Уведомления</span>
+      </button>
       <button class="head-action" id="orders" aria-label="Мои заказы" title="Мои заказы" aria-haspopup="dialog" disabled><span data-icon="orders"></span><span>Мои заказы</span></button>
     </div>
   </header>
@@ -57,7 +63,10 @@
         </div>
         <div class="demo-panel">
           <small id="demo-note">В кабинете покупателя этого блока не будет</small>
+          <button class="stage-arrow" id="stage-prev" data-icon="up" aria-label="Предыдущий этап" disabled></button>
           <button class="demo" id="demo" aria-describedby="demo-note" aria-haspopup="dialog"><span data-icon="switch"></span>Демо · Сменить этап<span data-icon="down"></span></button>
+          <button class="stage-arrow" id="stage-next" data-icon="up" aria-label="Следующий этап" disabled></button>
+          <small id="stage-error" role="alert"></small>
         </div>
         <div class="order-actions">
           <button id="start-request" aria-haspopup="dialog"><span data-icon="plus"></span>Новая заявка</button>
@@ -94,7 +103,8 @@
               <label class="size-picker" for="page-size">Показать
                 <span class="size-control">
                   <select id="page-size" aria-label="Сколько строк показывать на странице" aria-controls="table-data">
-                    <option value="10">10 строк</option>
+                    <option value="5">5 строк</option>
+                    <option value="10" selected>10 строк</option>
                     <option value="20">20 строк</option>
                     <option value="50">50 строк</option>
                     <option value="all">Все</option>
@@ -102,14 +112,13 @@
                   <span data-icon="down"></span>
                 </span>
               </label>
-              <div class="page-info">
-                <span id="page-range"></span>
-                <div id="page-buttons" hidden>
-                  <button id="page-prev" aria-label="Предыдущая страница" aria-controls="table-data" data-icon="next"></button>
-                  <button id="page-next" aria-label="Следующая страница" aria-controls="table-data" data-icon="next"></button>
-                </div>
-              </div>
+              <span class="page-info" id="page-range"></span>
             </div>
+            <nav id="page-buttons" aria-label="Страницы состава заявки" hidden>
+              <button id="page-prev" aria-label="Предыдущая страница" aria-controls="table-data" data-icon="next"></button>
+              <div id="page-numbers"></div>
+              <button id="page-next" aria-label="Следующая страница" aria-controls="table-data" data-icon="next"></button>
+            </nav>
             <strong id="subtotal-value"></strong>
           </div>
         </div>

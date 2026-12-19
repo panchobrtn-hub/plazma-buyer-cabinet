@@ -99,6 +99,7 @@ test('До запроса счёта нет, после запроса номе�
   const before = reply(draft, 'Счёт и оплата', 'cdek');
   assert.match(before, /сч[её]т.{0,24}(?:не выставлен|не сформирован|не готов|нет)/i);
   assert.doesNotMatch(before, /DEMO-853933/);
+  assert.match(before,/Скачать промежуточный счёт/);
   const four = reply(issueSelection(draft), 'Счёт и оплата', 'cdek');
   assert.match(four, /DEMO-853933-4\b/);
   assert.match(four, /\b55 ?434(?:[,.]00)? ?₽/);

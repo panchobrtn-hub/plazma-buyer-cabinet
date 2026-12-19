@@ -19,7 +19,7 @@ const vendorFiles = {
 const sources = [
   ...Object.keys(vendorFiles),
   'src/request.mjs','src/request.css','src/import-lines.mjs','src/document-reader.mjs','src/read-worker.mjs',
-  'public/index.html', 'public/icon.svg', 'public/order.json', 'public/invoice-demo.pdf',
+  'public/index.html', 'public/icon.svg', 'public/order.json', 'public/invoice-demo.pdf', 'public/request-sample.jpg',
   ...Array.from({ length: 10 }, (_, i) => `public/items/${i + 1}.svg`),
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
   'public/fonts/OFL.txt', 'src/app.mjs', 'src/style.css', 'src/notifications.mjs', 'src/pagination.mjs',
@@ -38,6 +38,7 @@ const types = {
   '.json': 'application/json; charset=utf-8',
   '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
   '.pdf': 'application/pdf',
@@ -62,6 +63,10 @@ function verify(name, bytes) {
   const ext = extname(name);
   const invalid = () => { throw new Error(`Проверьте содержимое файла ${name}`); };
   if (!types[ext] || !bytes.length) invalid();
+  if (ext === '.jpg') {
+    if (createHash('sha256').update(bytes).digest('hex') !== '9bd399e9df18bb1200e78415afcf59eb5126bca3ba956c601d324db07e346322') invalid();
+    return;
+  }
   if (name.startsWith('vendor/')) {
     if (createHash('sha256').update(bytes).digest('hex') !== vendorFiles[name]) invalid();
     return;

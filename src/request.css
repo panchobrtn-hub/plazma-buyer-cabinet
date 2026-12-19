@@ -18,6 +18,66 @@ dialog:has(.request-view) {width:min(690px,94vw)}
   background:var(--pale);border:1.5px dashed #b5b8c0;border-radius:12px;margin:18px 0 10px}
 #drop-zone.over {background:var(--soft);border-color:var(--deep)}
 #drop-zone > svg {width:28px;height:28px;color:var(--deep)}
+/* Один учебный файл. На узких экранах папка остаётся в потоке диалога. */
+#sample-folder {background:white;border:1px solid #cdd4df;border-radius:10px;overflow:hidden;
+  font:14px/1.35 "Segoe UI",Arial,sans-serif;color:#182436;text-align:left}
+.folder-title,.folder-path,.folder-foot {display:flex;align-items:center;padding-left:14px;gap:9px}
+.folder-title {background:#edf3fb;font-weight:600}
+.folder-title span {width:21px;height:14px;background:linear-gradient(#ffdc73,#ffbc28);border-radius:2px;
+  position:relative;box-shadow:inset 0 -1px 1px #d08818}
+.folder-title span::before {content:"";position:absolute;left:0;top:-3px;width:10px;height:4px;background:#f2ad1f;border-radius:2px 2px 0 0}
+#close-folder {display:grid;place-items:center;width:44px;height:36px;margin-left:auto}
+#close-folder:hover {background:var(--deep);color:white}
+#close-folder svg {width:17px;height:17px}
+.folder-path {margin:9px 12px 0;border-radius:5px;background:#f4f6f9;padding:6px 10px;font-size:13px}
+.folder-path svg {width:14px;height:14px;color:#677388}
+.folder-foot {border-top:1px solid #e2e5eb;padding-block:6px;color:#546176;font-size:12px}
+#sample-file {display:grid;gap:6px;justify-items:center;padding:8px;margin:12px auto;border:1px solid transparent;
+  width:min(86%,270px);border-radius:6px;background:#f4f8ff;cursor:grab;user-select:none}
+#sample-file:hover,#sample-file:focus-visible {background:#e3f1ff;border-color:#7fb6ea;outline-color:#2673b8}
+#sample-file:active {cursor:grabbing}
+#sample-file img,#recognizing img,.sample-compare img {display:block;width:100%;height:auto;border-radius:3px;box-shadow:0 2px 7px #1b273729}
+#sample-file img {pointer-events:none}
+#drop-zone.sample-target {border:2px dashed #d26e76;background:#fff8f8;justify-content:center;min-height:190px}
+#drop-zone.sample-target.over {border-color:#168447;background:#edf9f0}
+#drop-zone.sample-target.over > svg {color:#168447}
+#sample-guide {font-size:1.1rem;line-height:1.3}
+.transfer-arrow {display:none;pointer-events:none}
+#recognizing {display:grid;justify-items:center;gap:10px;padding:12px}
+#recognizing img {max-width:230px;margin-bottom:10px}
+#recognizing b,#recognized {display:flex;align-items:center;gap:10px;font-weight:600}
+#recognizing b::before {content:"";width:22px;height:22px;flex:none;box-sizing:border-box;
+  border-radius:50%;border:3px solid #f2c4c8;border-top-color:var(--deep);border-right-color:var(--deep)}
+#recognized {margin-top:10px;background:#fff6dc;border-radius:9px;padding:13px;color:#704400;align-items:flex-start}
+#recognized svg {margin-top:1px}
+#recognized span {display:block;margin-top:3px;font-size:.87rem;font-weight:450}
+.sample-sent {display:flex;align-items:center;gap:10px;margin-bottom:10px;background:#eaf8ef;border-radius:9px;padding:13px;color:#146639;font-weight:600}
+.sample-sent svg {width:24px;height:24px;border-radius:50%;padding:3px;color:white;background:#168447;stroke-width:3}
+.sample-compare {margin:10px 0}
+.sample-compare summary {color:var(--deep);cursor:pointer;font-size:.9rem;font-weight:500}
+.sample-compare img {margin:10px auto}
+@media(min-width:960px) and (min-height:540px) {
+  dialog:has(#sample-folder) {--folder-width:clamp(286px,28vw,385px);width:min(51vw,560px);margin:auto 0 auto 44vw;overflow:visible}
+  dialog:has(#sample-folder)::backdrop {background:rgb(18 28 44 / 56%)}
+  #sample-folder {position:fixed;left:4vw;top:min(9vh,100px);width:var(--folder-width);box-shadow:0 16px 48px #10182947}
+  .transfer-arrow {display:block;position:fixed;left:calc(4vw + var(--folder-width) + 12px);bottom:calc(50dvh - 22px);
+    width:calc(40vw - var(--folder-width) - 24px);height:clamp(68px,42dvh - 130px,310px);
+    stroke:white;stroke-width:5;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 2px 3px #11203866)}
+}
+@media(max-width:959px),(max-height:539px) {
+  dialog:has(#sample-folder) {width:min(430px,94vw)}
+  #sample-file {width:min(80%,235px);margin-block:8px}
+  #drop-zone.sample-target {margin-top:12px;min-height:0;padding:12px 8px;gap:4px}
+  #sample-guide {font-size:.95rem}
+  #drop-zone.sample-target > svg {height:21px}
+  .folder-foot {display:none}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .transfer-arrow {animation:drag-hint 1.15s ease-in-out infinite alternate}
+  #recognizing b::before {animation:recognition-spin .72s linear infinite}
+  @keyframes drag-hint {from {translate:-6px 0} to {translate:6px 0}}
+  @keyframes recognition-spin {to {transform:rotate(1turn)}}
+}
 .file-actions {display:grid;margin-top:6px}
 .file-actions:has(#buy-on-site) {width:min(100%,440px);grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px}
 .file-actions span {align-self:center;color:var(--muted);font-size:.89rem}

@@ -27,6 +27,27 @@ export function timeline(order) {
   return log;
 }
 
+// При перемотке демо сохраняем прочтение оставшихся событий. Возврат на более
+// ранний этап не создаёт уведомления о том, что подобрано меньше товаров.
+export function notificationInbox() {
+  let read;
+  return {
+    open(order) {
+      read = {number:order.number, count:order.processedCount, invoice:order.invoice?.number,
+        paid:order.paymentStatus==='paid'};
+    },
+    unread(order) {
+      if (!read || read.number !== order.number) return timeline(order).length;
+      read.count = Math.min(read.count, order.processedCount);
+      if (read.invoice !== order.invoice?.number) read.invoice = undefined;
+      read.paid = read.paid && !!read.invoice && order.paymentStatus==='paid';
+      return Number(order.processedCount > read.count)
+        + Number(!!order.invoice && order.invoice.number !== read.invoice)
+        + Number(!!order.invoice && order.paymentStatus==='paid' && !read.paid);
+    }
+  };
+}
+
 // Не сохраняем контакты, сообщения или содержимое заявки. Без хранилища выбор действует до перезагрузки.
 export function preference(number, getStorage = () => window.localStorage) {
   const key = `plazma-demo:${number}:channel`;

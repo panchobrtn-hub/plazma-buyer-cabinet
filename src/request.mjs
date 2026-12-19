@@ -5,6 +5,7 @@ const limit = 100;
 const blank = () => ({name:'',quantity:'',unit:'шт.'});
 const units = [['шт.','Штуки'],['м','Метры'],['кг','Килограммы']];
 const maxSize = 5 * 1024 * 1024;
+const photo = '<img src="./request-sample.jpg" alt="Рукописная заявка на муфту, трубу и тройник. Четвёртая строка размыта." width="900" height="600" draggable="false">';
 const sample = [
   ['Наименование','Количество','Ед. изм.'],
   ['Муфта DN110','8','шт.'],
@@ -85,7 +86,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
     const title = parent ? 'Добавить позиции' : 'Новая заявка';
     const intro = parent
       ? 'Дополнение к заявке № ' + parent + '. Новые товары пока без цены. Текущий счёт и исходный список не изменятся.'
-      : 'Загрузите список партнёра. Проверьте товары и количество перед созданием заявки.';
+      : 'Перетащите свой список или нажмите «Выбрать файл», чтобы попробовать на примере рукописной заявки.';
     const back = label => '<button type="button" class="history-back" id="import-back">' + icon('next') + label + '</button>';
     const exampleButtons = `<div class="request-examples"><small>Учебные примеры</small>
       <button id="complete-sample">Распознано полностью</button><button id="check-sample">Нужно уточнение</button></div>`;
@@ -155,7 +156,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           }
         }
       };
-      $('choose-file').onclick = () => input.click();
+      $('choose-file').onclick = parent ? () => input.click() : sampleFolder;
       input.onchange = () => upload(input.files);
       zone.ondragover = event => {event.preventDefault(); zone.classList.add('over');};
       zone.ondragleave = () => zone.classList.remove('over');
@@ -175,15 +176,76 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
       if (file) {upload([file]);file = null;}
     }
 
-    function review(lines, hint) {
+    function sampleFolder() {
+      show(title,`<div class="request-view">
+        <section id="sample-folder" aria-label="Учебная папка с одной фотографией">
+          <div class="folder-title"><span aria-hidden="true"></span>Заявки
+            <button id="close-folder" aria-label="Закрыть папку">${icon('close')}</button>
+          </div>
+          <div class="folder-path">Документы ${icon('next')} Заявки</div>
+          <button id="sample-file" draggable="true" aria-describedby="sample-guide">${photo}Заявка.jpg</button>
+          <div class="folder-foot">1 элемент</div>
+        </section>
+        <div id="drop-zone" class="sample-target">
+          ${icon('upload')}
+          <b id="sample-guide">Перемести файл в эту область</b>
+          <small>Или нажмите на фото заявки</small>
+        </div>
+        <small>Демо с готовым фото. Файлы на вашем устройстве не открываются.</small>
+        <svg class="transfer-arrow" aria-hidden="true" viewBox="0 0 160 114" preserveAspectRatio="none">
+          <path d="M6 8 C78 8 58 92 151 92 M132 75 L152 92 L131 108" vector-effect="non-scaling-stroke"/>
+        </svg></div>`);
+      const source = $('sample-file');
+      const target = $('drop-zone');
+      $('close-folder').onclick = () => {choose(); $('choose-file').focus();};
+      source.onclick = recognize;
+      let dragging = false;
+      source.ondragstart = event => {
+        dragging = true;
+        event.dataTransfer.setData('text/plain','Заявка.jpg');
+        event.dataTransfer.effectAllowed = 'copy';
+      };
+      source.ondragend = () => {dragging = false; target.classList.remove('over');};
+      target.ondragover = event => {
+        if (!dragging) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'copy';
+        target.classList.add('over');
+      };
+      target.ondragleave = event => {
+        if (!target.contains(event.relatedTarget)) target.classList.remove('over');
+      };
+      target.ondrop = event => {
+        event.preventDefault();
+        if (dragging) recognize();
+      };
+      source.focus({preventScroll:true});
+    }
+
+    // Только демонстрация на известном образце. Нет доступа к диску и отправки в OCR.
+    function recognize() {
+      show(title,`<div class="request-view" id="recognizing" role="status">
+        ${photo}<b>Распознаю текст</b><small>Учебный пример</small>
+      </div>`);
+      const progress = $('recognizing');
+      setTimeout(() => {
+        if (dialog.open && progress.isConnected) review(parseLines(sample),'Распознано 3 из 4 позиций. Просим проверить.',true);
+      },2000);
+    }
+
+    function review(lines, hint, fromPhoto = false) {
       show(title,`<div class="request-view">${back('Выбрать другой файл')}
-        <p>${safe(hint)}</p>
+        ${fromPhoto ? `<div id="recognized" role="status">${icon('info')}
+          <div><b>Частично распознано</b><span>${safe(hint)}</span>
+          <span>Четвёртая строка на фото размыта. Её можно вписать вручную.</span></div></div>
+          <details class="sample-compare"><summary>Сверить с фото заявки</summary>${photo}</details>`
+          : `<p>${safe(hint)}</p>`}
         <form id="review-items" novalidate>
           <div id="import-lines"></div>
-          <button class="add-request" id="more-items" type="button">${icon('plus')}Добавить строку</button>
+          <button class="add-request" id="more-items" type="button">${icon('plus')}${fromPhoto ? 'Вписать позицию вручную' : 'Добавить строку'}</button>
           <div id="review-status" role="status"></div>
-          <small>Только в «Моих заказах» до обновления страницы. Продавцу ничего не отправляется.</small>
-          <button class="primary" id="create-request">${parent ? 'Сохранить дополнение' : 'Создать заявку'}</button>
+          <small>${fromPhoto ? 'Учебная отправка. В заявку войдут только строки из списка. Продавец их не получит.' : 'Только в «Моих заказах» до обновления страницы. Продавцу ничего не отправляется.'}</small>
+          <button class="primary" id="create-request">${parent ? 'Сохранить дополнение' : fromPhoto ? 'Отправить заявку' : 'Создать заявку'}</button>
         </form></div>`);
       const container = $('import-lines');
       const form = $('review-items');
@@ -241,7 +303,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           unit:row.querySelector('.unit').value.trim(),
         }));
         const number = 'ДЕМО-' + String(list.length + 1).padStart(3,'0');
-        list.unshift({number,parent,items});
+        list.unshift({number,parent,items,fromPhoto});
         if (parent) renderSupplements();
         details(number);
       };
@@ -254,8 +316,10 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
     const order = list.find(item => item.number === number);
     if (!order) return;
     show((order.parent ? 'Дополнение № ' : 'Заявка № ') + order.number,`<div id="created-request" class="request-view">
-      <b>${order.parent ? 'К заявке № ' + order.parent : 'Учебная заявка создана'} · ${order.number}</b>
-      <p>${order.parent ? 'Новые позиции не входят в исходный счёт.' : 'Цены и сроки появятся после подбора.'} Продавцу ничего не отправлено.</p>
+      ${order.fromPhoto ? `<div class="sample-sent" role="status">${icon('check')}Заявка отправлена, ожидайте ответа</div>
+        <p>Учебная отправка. Заявка осталась в этом браузере. Продавец её не получит.</p>`
+        : `<b>${order.parent ? 'К заявке № ' + order.parent : 'Учебная заявка создана'} · ${order.number}</b>
+        <p>${order.parent ? 'Новые позиции не входят в исходный счёт.' : 'Цены и сроки появятся после подбора.'} Продавцу ничего не отправлено.</p>`}
       <ol>${order.items.map(item=>`<li><span>${safe(item.clientName)}</span><b>${safe(item.quantity)} ${safe(item.unit)}</b></li>`).join('')}</ol>
       <small>Доступно до обновления страницы в разделе «Мои заказы».</small>
       <div class="created-actions">

@@ -29,7 +29,7 @@ function progress(order) {
   }
   if (order.paymentStatus === 'paid') result.push('Счёт оплачен. Готовим к отгрузке ' + count + ' позиций.');
   else if (order.invoice) result.push('В счёт вошли только подобранные товары.');
-  else if (count) result.push('На подобранные товары можно запросить счёт.');
+  else if (count) result.push('На подобранные товары можно скачать промежуточный счёт.');
   return result.join('\n\n');
 }
 
@@ -54,8 +54,9 @@ function topicReply(order, methodId, text) {
       (order.processedCount < order.totalCount ? '\nПо остальным товарам срок пока неизвестен.' : '');
   }
   if (/^(счет( и оплата)?|оплата|что (со счетом|с оплатой)|статус оплаты|оплачен ли счет|счет оплачен|какая сумма( счета| заказа)?|сумма( счета| заказа)?|стоимость заказа|сколько (платить|к оплате|стоит заказ))$/.test(text)) {
-    if (!order.invoice) return 'Счёт пока не выставлен. ' + (order.processedCount
-      ? 'Выберите доставку и нажмите «Запросить счёт».' : 'Дождитесь первых предложений.');
+    if (!order.invoice) return order.processedCount
+      ? 'Счёт ещё не сформирован. Выберите доставку, нажмите «Скачать промежуточный счёт» и проверьте позиции перед скачиванием.'
+      : 'Счёт пока не выставлен. Дождитесь первых предложений.';
     const quote = checkoutQuote(order, methodId);
     return 'Счёт № ' + order.invoice.number + ' на ' + money(quote.amount) +
       (order.paymentStatus === 'paid' ? ' оплачен.' : ' пока не оплачен.') + ' Способ получения — ' + quote.method.name + '.';

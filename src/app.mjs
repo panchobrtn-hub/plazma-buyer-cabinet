@@ -1,7 +1,7 @@
-import { channels, preference, timeline } from './notifications.mjs';
-import { paginate } from './pagination.mjs';
+import { channels, preference, timeline, notificationInbox } from './notifications.mjs';
+import { paginate, pageNumbers } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
-import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo, issueSelection } from './delivery.mjs';
+import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo } from './delivery.mjs';
 import { prepareInvoicePrint } from './invoice-print.mjs';
 import { createOrderHistory } from './history.mjs';
 import { openChat } from './chat.mjs';
@@ -9,6 +9,7 @@ import { createRequestImport } from './request.mjs';
 
 const route = './api/orders/853933';
 const alerts = preference('853933');
+const inbox = notificationInbox();
 const delivery = selectedDelivery('853933');
 const chatHistory = [];
 let installPrompt;
@@ -63,8 +64,7 @@ const term = group => group.shippingEta?.replace(' после оплаты', '')
 const picture = ({id}) => `<img src="./items/${id}.svg" width="64" height="64" alt="">`;
 const stages = [
   ['received', 'Заявка получена', 'Список передан поставщику, цен пока нет'],
-  ['selecting', 'Подбор товаров', 'Подобраны 4 позиции, можно запросить счёт'],
-  ['partial', 'Счёт на 9 позиций', 'Исходная заявка · один товар ещё подбирают'],
+  ['partial', 'Подбор товаров · 9 из 10', 'Промежуточный счёт готов, по десятой позиции ждём цену'],
   ['paid', 'Счёт оплачен', 'Готовим к отгрузке 9 позиций, по десятой ждём цену'],
 ];
 let view;
@@ -89,6 +89,12 @@ function details() {
   show('Реквизиты покупателя', `<h3>${safe(p.name)}</h3>${pairs([
     ['ИНН',p.inn],['КПП',p.kpp],['Адрес',p.address],['Эл. почта',p.email]
   ])}<p class="note">${safe(p.note)}</p>`);
+}
+function updateNewsCount() {
+  const count = inbox.unread(view);
+  $('news-count').hidden = !count;
+  $('news-count').textContent = count ? String(count) : '';
+  $('news').setAttribute('aria-label','Уведомления по заявке' + (count ? '. Новых — ' + count : ''));
 }
 function notifications() {
   const only = alerts.value === 'none';
@@ -115,6 +121,8 @@ function notifications() {
       ? (pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
       : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
   }
+  inbox.open(view);
+  updateNewsCount();
   preview(only);
   $('channel').onchange=e=>{
     const saved=alerts.choose(e.target.value);
@@ -162,32 +170,6 @@ function chooseDelivery() {
         (saved ? '' : ' Выбор действует до перезагрузки страницы.');
     };
   });
-}
-
-function requestInvoice() {
-  const quote = checkoutQuote(view,delivery.id);
-  const items = view.items.filter(item=>item.status==='matched');
-  show('Счёт на 4 позиции', `<p>Проверьте товары и доставку. По остальным шести позициям подбор продолжится.</p>
-    <ul class="request-lines">${items.map(item => `<li>
-      <span>${safe(item.supplierName)}<small>${qty(item)} × ${price(item.unitPriceKopecks)}</small></span>
-      <b>${price(item.lineTotalKopecks)}</b></li>`).join('')}</ul>
-    <div class="request-summary">Товары <b>${price(quote.goods)}</b></div>
-    <div class="request-summary"><span>Доставка · ${quote.method.name}</span><b>${deliveryPrice(quote.method)}</b></div>
-    <div class="request-total">Итого <b>${price(quote.amount)}</b></div>
-    <button class="primary" id="confirm-request">${icon('download')}Получить счёт PDF</button>
-    <small class="request-hint">Учебный счёт. Запрос продавцу не отправляется.</small>`);
-  $('confirm-request').onclick = () => {
-    if (view.invoice || view.stage !== 'selecting' || !dialog.open) return;
-    view = issueSelection(view);
-    chatHistory.length = 0;
-    dialog.close();
-    overview();
-    renderList(pageIndex);
-    const file = document.querySelector('.invoice .download');
-    file.focus({preventScroll:true});
-    file.click();
-    $('live').textContent = 'Счёт на 4 позиции готов. Его можно скачать повторно.';
-  };
 }
 
 async function shareInvoice() {
@@ -297,25 +279,23 @@ function overview() {
   const pending = view.items.filter(item => item.status === 'pending');
   const first = stage === 'received';
   const label = first ? 'Заявка получена' : `Подобрано ${processedCount} из ${totalCount} позиций`;
-  const selecting = stage === 'selecting';
   const next = invoice && pending.length===1
     ? `<button class="pending" data-item="${pending[0].id}">
          ${picture(pending[0])}<span><b>Ещё подбираем</b>
          ${safe(pending[0].clientName)} · ${qty(pending[0])}</span>${icon('next')}</button>`
     : invoice && !pending.length ? '<p class="hint">Все товары вошли в счёт. Проверьте состав и реквизиты.</p>'
     : `<p class="hint">${first ? 'Проверьте список и реквизиты. Дальше подберём товары и уточним цены у поставщиков.' :
-        'Вы уже можете сравнить первые предложения. Уточняем цены и сроки ещё по шести позициям.'}</p>`;
+        'Сравните предложения. Уточняем цены и сроки по остальным позициям.'}</p>`;
   const amount = processedCount ? price(totalKopecks) : 'Цены уточняются';
   const quote = checkoutQuote(view,delivery.id);
   const deliveryInfo = quote ? `${icon('truck')}<span>Способ доставки <b>${quote.method.name}</b>${quote.method.eta ?
     `<span class="arrival">${quote.method.eta} после отгрузки</span>` : ''}</span>` : '';
   const action = paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена тройника.' :
     'Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.';
-  const note = selecting ? 'Ещё 6 позиций в подборе. В этот счёт они не входят.' :
-    paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
+  const note = paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
     'Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.';
   const totals = quote ? `<div class="bill-lines">
-      <div><span>Товары · ${processedCount} ${selecting ? 'позиции' : 'позиций'}</span><b>${amount}</b></div>
+      <div><span>Товары · ${processedCount} позиций</span><b>${amount}</b></div>
       <div><span>Доставка</span><b id="delivery-cost">${deliveryPrice(quote.method)}</b></div>
     </div>
     <div class="total bill-total"><span>${paid ? 'Оплачено' : 'Итого'}</span> ${price(quote.amount)}</div>` : '';
@@ -340,17 +320,12 @@ function overview() {
         <button id="share-invoice" aria-label="Поделиться счётом">${icon('share')}Поделиться</button>
       </div>
       <small>Учебный документ, не для оплаты</small>`
-      : selecting ? `<div class="invoice-title">Предварительная сумма</div>
-        ${totals}<p>В сумму входят только 4 подобранные позиции и доставка. Сумма заявки может измениться.</p>
-        <div class="invoice-request"><div class="no-invoice">${icon('doc')}Счёт пока не выставлен</div>
-          <button id="request-invoice" aria-haspopup="dialog">Запросить счёт</button></div>`
       : `<div class="invoice-title">Стоимость заявки</div>
         <div class="total">${amount}</div><p>Сумма появится после подбора товаров.</p>
         <div class="no-invoice">${icon('doc')}Счёт пока не выставлен</div>`}
     </section>`;
   if ($('terms')) $('terms').onclick=shipping;
   if (quote && !paid) $('delivery').onclick = chooseDelivery;
-  if ($('request-invoice')) $('request-invoice').onclick = requestInvoice;
   if (invoice) {
     $('share-invoice').onclick = shareInvoice;
     $('print-invoice').onclick = () => {
@@ -368,6 +343,7 @@ function state(snapshot) {
   $('title').textContent = 'Заявка № ' + view.number;
   $('buyer-name').textContent = view.payer.name;
   $('news').disabled=false;
+  updateNewsCount();
   $('orders').disabled=false;
   $('eta').replaceChildren(new Option('Все сроки отгрузки',''));
   view.shippingGroups.forEach((group,i) => $('eta').add(new Option(term(group),String(i))));
@@ -394,7 +370,10 @@ function row(item) {
     <td class="cost"><small>Сумма</small>${price(item.lineTotalKopecks)}</td>
     <td class="shipping"><small>Отгрузка после оплаты</small>${safe(term(item))}</td>`
     : `<td class="unknown" colspan="3">Цена и срок уточняются${view.invoice && view.processedCount===9 ?
-      '<span class="delay-note">(Можно указать подробнее причину задержки, если она известна, и ожидаемый срок.)</span>' : ''}</td>`}
+      `<span class="hint-anchor delay-anchor">
+        <span class="delay-note" id="delay-reason" tabindex="0" aria-describedby="delay-reason-hint">(Можно указать подробнее причину задержки, если она известна, и ожидаемый срок.)</span>
+        <span id="delay-reason-hint" role="tooltip" hidden></span>
+      </span>` : ''}</td>`}
     <td class="arrow">${icon('next')}</td></tr>`;
 }
 function renderList(index = 0) {
@@ -426,6 +405,10 @@ function renderList(index = 0) {
   const page = paginate(rows, printState ? 'all' : $('page-size').value, index);
   pageIndex = page.page;
   $('page-buttons').hidden = page.count <= 1;
+  $('page-numbers').innerHTML = pageNumbers(page).map(n=>n===null
+    ? '<span aria-hidden="true">…</span>'
+    : `<button data-page="${n}" aria-label="Страница ${n}" aria-controls="table-data"${n===page.page+1?' aria-current="page"':''}>${n}</button>`
+  ).join('');
   $('page-prev').disabled = !page.hasPrevious;
   $('page-next').disabled = !page.hasNext;
   const range = page.count > 1
@@ -446,6 +429,7 @@ function renderList(index = 0) {
     <th scope="col">Отгрузка<br>после оплаты</th><th aria-label="Подробнее"></th></tr></thead>
     <tbody>${page.visible.map(row).join('')}</tbody></table>`
     : `<div class="empty"><h3>Нет подходящих позиций</h3><p>Измените запрос или условия отбора.</p><button class="demo" id="reset">Показать все товары</button></div>`;
+  $('table-data').querySelectorAll('.hint-anchor').forEach(attachHint);
 }
 
 function goToList() {
@@ -468,6 +452,12 @@ $('page-size').addEventListener('change',()=>{
 });
 $('page-prev').onclick = ()=>{ renderList(pageIndex-1); goToList(); };
 $('page-next').onclick = ()=>{ renderList(pageIndex+1); goToList(); };
+$('page-numbers').onclick = event => {
+  const target=event.target.closest('[data-page]');
+  if (!target) return;
+  renderList(Number(target.dataset.page)-1);
+  goToList();
+};
 function finishInvoicePrint() {
   document.body.classList.remove('print-invoice');
   $('invoice-print').replaceChildren();
@@ -476,10 +466,10 @@ $('print').onclick = ()=>{ finishInvoicePrint(); window.print(); };
 $('store').onclick = () => show('В магазин', '<p>Здесь будет переход на главную страницу магазина «Плазма Онлайн».</p>');
 $('payer').onclick = $('buyer').onclick = ()=>{if (view) details();};
 $('demo').onclick = demo;
-for (const anchor of document.querySelectorAll('.hint-anchor')) {
-  const button = anchor.querySelector('button');
+function attachHint(anchor) {
+  const trigger = anchor.querySelector('[aria-describedby]');
   const hint = anchor.querySelector('[role="tooltip"]');
-  hint.textContent = 'Дополнительное предложение разработчика';
+  hint.textContent = 'Предложение разработчика';
   function reveal() {
     const rect = anchor.getBoundingClientRect();
     const bounds = anchor.closest('.wrap').getBoundingClientRect();
@@ -492,12 +482,16 @@ for (const anchor of document.querySelectorAll('.hint-anchor')) {
   function dismiss() { hint.hidden = true; }
   anchor.onpointerenter = event => { if (event.pointerType !== 'touch') reveal(); };
   anchor.onpointerleave = dismiss;
-  button.onfocus = () => { if (button.matches(':focus-visible')) reveal(); };
-  button.onblur = dismiss;
-  button.addEventListener('click',dismiss);
-  document.addEventListener('keydown',event => { if (event.key === 'Escape') dismiss(); });
-  window.addEventListener('resize',dismiss);
+  trigger.onfocus = () => { if (trigger.matches(':focus-visible')) reveal(); };
+  trigger.onblur = dismiss;
+  trigger.addEventListener('click',dismiss);
 }
+function dismissHints() {
+  for (const hint of document.querySelectorAll('.hint-anchor [role="tooltip"]:not([hidden])')) hint.hidden = true;
+}
+document.querySelectorAll('.hint-anchor').forEach(attachHint);
+document.addEventListener('keydown',event => { if (event.key === 'Escape') dismissHints(); });
+window.addEventListener('resize',dismissHints);
 $('manager').onclick = () => openChat({order:view,methodId:delivery.id,show,icon,history:chatHistory});
 $('news').onclick = notifications;
 const requests = createRequestImport({show,dialog,icon,safe,orders:() => $('orders').click()});
@@ -540,14 +534,32 @@ window.addEventListener('afterprint',()=>{
   printState=null;
   renderList(pageIndex);
 });
-async function load(stage='partial') {
+function updateStageArrows() {
+  const index = stages.findIndex(([id]) => id === view?.stage);
+  for (const [button,step,label] of [
+    [$('stage-prev'),-1,'Предыдущий этап'],
+    [$('stage-next'),1,'Следующий этап'],
+  ]) {
+    const target = index < 0 ? null : stages[index+step];
+    button.disabled = loadingStage || !target;
+    button.title = target ? label + ' — ' + target[1] : label;
+    button.setAttribute('aria-label',button.title);
+    button.onclick = target ? () => load(target[0],button) : null;
+  }
+}
+
+async function load(stage='partial',arrow) {
   if (loadingStage) return;
   loadingStage=true;
   const switching=Boolean(view);
-  const controls=Array.from(dialog.querySelectorAll('[data-stage]'));
+  const fromMenu=switching && !arrow;
+  const controls=fromMenu ? Array.from(dialog.querySelectorAll('[data-stage]')) : [];
   const selected=controls.find(btn=>btn.dataset.stage===stage);
+  $('stage-error').textContent='';
+  updateStageArrows();
+  if (arrow) $('demo').disabled=true;
   for (const btn of controls) btn.disabled=true;
-  if (switching) {
+  if (fromMenu) {
     const notice=$('content').querySelector('p');
     notice.setAttribute('role','status');
     notice.textContent='Загружаем этап…';
@@ -558,15 +570,20 @@ async function load(stage='partial') {
     if (!response.ok) throw new Error('order');
     const snapshot=await response.json();
     if (snapshot.stage!==sourceStage || snapshot.number!=='853933') throw new Error('stage');
-    if (switching && (!dialog.open || !controls[0]?.isConnected)) return;
+    if (fromMenu && (!dialog.open || !controls[0]?.isConnected)) return;
+    if (arrow && dialog.open) return;
     state(stage==='paid' ? paidDemo(snapshot) : snapshot);
     if (switching) {
-      dialog.close();
+      if (fromMenu) dialog.close();
       $('live').textContent = (stage==='paid' ? 'Счёт оплачен. ' : '') + $('overview').querySelector('h2').textContent;
     }
     $('cabinet').hidden=false;
     $('loading').hidden=true;
   } catch {
+    if (arrow) {
+      $('stage-error').textContent='Этап не загрузился. Попробуйте ещё раз.';
+      return;
+    }
     if (switching) {
       if (controls[0]?.isConnected) $('content').querySelector('p').textContent='Этап не загрузился. Выберите его ещё раз.';
       return;
@@ -575,6 +592,13 @@ async function load(stage='partial') {
     $('retry').onclick=()=>load();
   } finally {
     loadingStage=false;
+    updateStageArrows();
+    if (arrow) {
+      $('demo').disabled=false;
+      if (!dialog.open && document.activeElement===document.body) {
+        (arrow.disabled ? $('demo') : arrow).focus({preventScroll:true});
+      }
+    }
     for (const btn of controls) btn.disabled=false;
     if (dialog.open && selected?.isConnected && document.activeElement===document.body) selected.focus();
   }
