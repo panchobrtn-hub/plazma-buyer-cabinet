@@ -21,7 +21,12 @@
       </div>
       <a class="primary jump" href="#goods"><span data-icon="list"></span>К товарам</a>
       <form id="search" role="search">
-        <input type="search" id="query" aria-label="Поиск по заявке" placeholder="Название или артикул" autocomplete="off" maxlength="150">
+        <div class="query-box">
+          <div id="completion" aria-hidden="true" hidden><span id="query-prefix"></span><span id="query-tail"></span></div>
+          <input type="search" id="query" aria-label="Поиск по заявке" aria-autocomplete="inline" aria-describedby="query-help"
+                 placeholder="Название или артикул" autocomplete="off" maxlength="150" spellcheck="false">
+        </div>
+        <span id="query-help" class="sr">Стрелка вправо дополняет слово в конце строки. Escape скрывает подсказку.</span>
         <button type="submit" aria-label="Найти в заявке" data-icon="search"></button>
       </form>
       <button class="head-action" id="payer" aria-label="Реквизиты покупателя"><span data-icon="user"></span><span>Реквизиты</span></button>

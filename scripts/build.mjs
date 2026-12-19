@@ -11,7 +11,7 @@ const sources = [
   ...Array.from({ length: 10 }, (_, i) => `public/items/${i + 1}.svg`),
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
   'public/fonts/OFL.txt', 'src/app.mjs', 'src/style.css', 'src/notifications.mjs', 'src/pagination.mjs',
-  'public/manifest.webmanifest',
+  'src/search.mjs', 'public/manifest.webmanifest',
 ];
 const types = {
   '.html': 'text/html; charset=utf-8',

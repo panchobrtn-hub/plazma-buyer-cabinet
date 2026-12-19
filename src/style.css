@@ -58,7 +58,13 @@ header {border-bottom:1px solid var(--line)}
 .primary:hover {background:var(--deep)}
 #search {display:flex;flex:1;border:1px solid #dedfe1;border-radius:8px;min-width:0}
 #search:focus-within {border-color:var(--red);box-shadow:0 0 0 2px var(--soft)}
-#query {min-width:0;flex:1;border:0;outline:0;background:transparent;padding:0 0 0 17px;caret-color:var(--red)}
+.query-box {display:flex;position:relative;flex:1;min-width:0}
+#query,#completion {font:inherit;letter-spacing:normal;padding:0 0 0 17px;min-width:0}
+#query {position:relative;flex:1;border:0;outline:0;background:transparent;caret-color:var(--red)}
+#completion {position:absolute;inset:0 24px 0 0;display:flex;align-items:center;white-space:pre;
+  overflow:hidden;pointer-events:none;user-select:none;color:#9a9ea7}
+#completion span {flex:none}
+#query-prefix {visibility:hidden}
 #query::placeholder {color:#707176;opacity:1}
 #search button,#close {width:46px;height:45px;display:grid;place-items:center}
 .head-action {display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;font-size:.81rem;min-height:44px}
@@ -110,7 +116,7 @@ header {border-bottom:1px solid var(--line)}
 .updates {padding:0;margin:10px 0 20px;list-style:none}
 .updates li {position:relative;padding:10px 0 10px 21px;font-size:.9rem}
 .updates li::before {content:"";position:absolute;left:0;top:17px;background:#c9cbd1;width:8px;height:8px;border-radius:50%}
-.updates li:first-child::before {background:var(--red)}
+.updates li:last-child::before {background:var(--red)}
 .updates b,.channel,.install-help summary {font-weight:600}
 .updates small {margin-top:3px}
 .channel {display:block;border-top:1px solid var(--line);padding-top:17px;font-size:.92rem}
@@ -266,7 +272,7 @@ button:disabled {opacity:.62;cursor:wait}
   .head-action {font-size:.74rem}
   .terms b {display:grid;margin:2px 0 0}
   .terms b span+span::before {display:none}
-  #query {padding-left:10px;font-size:.93rem}
+  #query,#completion {padding-left:10px;font-size:.93rem}
   .heading {margin-top:22px}
   h1 {font-size:1.68rem}
   #overview {grid-template-columns:1fr 300px;gap:14px}
@@ -313,7 +319,7 @@ button:disabled {opacity:.62;cursor:wait}
   .brand img {width:32px;height:32px}
   .brand small {font-size:.57rem}
   #search {grid-row:2;grid-column:1/-1}
-  #query {padding-left:12px;font-size:1rem}
+  #query,#completion {padding-left:12px;font-size:1rem}
   #search button {height:40px}
   .desktop {display:none}
   .heading {margin:20px 0 16px;align-items:flex-start;gap:5px}

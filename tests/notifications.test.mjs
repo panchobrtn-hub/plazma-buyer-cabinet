@@ -5,14 +5,15 @@ import { timeline, channels, preference } from '../src/notifications.mjs';
 import { projectOrder } from '../src/order.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
-test('Журнал соответствует этапу и не показывает события из будущего', () => {
+test('Журнал идёт от раннего события к последнему и не показывает будущие события', () => {
   for (const [stage, count] of [['received',1],['selecting',2],['partial',3]]) {
     const view = projectOrder(order,stage);
     const log = timeline(view);
     assert.equal(log.length,count);
-    assert.equal(log.at(-1)[0],'Заявка получена');
+    assert.equal(log[0][0],'Заявка получена');
+    if (count>1) assert.equal(log[1][0],`Подобрано ${stage==='partial'?9:4} из 10`);
     if (!view.invoice) assert.doesNotMatch(JSON.stringify(log),/счёт|9 из 10|DN160/);
-    else assert.match(log[0][0],/DEMO-853933/);
+    else assert.equal(log.at(-1)[0],'Выставлен счёт № DEMO-853933');
   }
 });
 

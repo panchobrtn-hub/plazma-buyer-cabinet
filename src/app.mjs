@@ -1,5 +1,6 @@
 import { channels, preference, timeline } from './notifications.mjs';
 import { paginate } from './pagination.mjs';
+import { normalize, attachCompletion } from './search.mjs';
 
 const route = './api/orders/853933';
 const alerts = preference('853933');
@@ -12,6 +13,7 @@ window.addEventListener('beforeinstallprompt', e => {
 });
 
 const $ = id => document.getElementById(id);
+const suggest = attachCompletion($('query'), $('completion'));
 const symbols = {
   info: 'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM12 11v5m0-9v.5',
   bell: 'M18 9a6 6 0 1 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1',
@@ -105,7 +107,7 @@ function notifications() {
   };
 }
 function shipping() {
-  show('Отгрузка после оплаты', `<p>Сроки указаны для подобранных товаров. Дата доставки и возможность отгрузки по частям пока не подтверждены.</p>
+  show('Отгрузка после оплаты', `<p>Сроки отгрузки указаны в рабочих днях после оплаты для каждой группы товаров.</p>
     <dl class="shipping-summary">${view.shippingGroups.map(group=>`<div>
       <dt>${safe(term(group))}<small>Позиции № ${group.itemIds.join(', ')}</small></dt>
       <dd>${price(group.totalKopecks)}</dd></div>`).join('')}</dl>
@@ -248,15 +250,13 @@ function row(item) {
     : `<td class="unknown" colspan="3">Цена и срок уточняются</td>`}
     <td class="arrow">${icon('next')}</td></tr>`;
 }
-function normalize(text) {
-  return text.toLowerCase().replaceAll('ё','е').replace(/[\s\-–—.№/×]/gu,'');
-}
 function renderList(index = 0) {
   const group = $('eta').value === '' ? null : view.shippingGroups[Number($('eta').value)];
   const q = normalize($('query').value);
   const found = view.items.filter(item => (!group || group.itemIds.includes(item.id))
     && (!q || [item.clientName,item.supplierName,item.supplierSku].some(x=>x && normalize(x).includes(q))));
   const rows = found.filter(item => filter==='all' || item.status===filter);
+  suggest(rows);
   const matched = view.processedCount;
   const total = view.totalCount;
   const waiting = view.stage==='received'?'Ожидают':'В подборе';
