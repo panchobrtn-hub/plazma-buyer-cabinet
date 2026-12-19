@@ -13,8 +13,11 @@ const sources = [
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
   'public/fonts/OFL.txt', 'src/app.mjs', 'src/style.css', 'src/notifications.mjs', 'src/pagination.mjs',
   'src/search.mjs', 'src/delivery.mjs', 'src/invoice-print.mjs', 'src/invoice-print.css',
+  'src/history.mjs', 'src/history.css', 'src/history-data.mjs',
+  'public/invoice-853710.pdf', 'public/invoice-853525.pdf',
   'public/manifest.webmanifest',
   ...methods.map(({id}) => `public/invoice-${id}.pdf`),
+  ...methods.map(({id}) => `public/invoice-paid-${id}.pdf`),
 ];
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -29,6 +32,11 @@ const types = {
 };
 
 const invoiceHashes = {
+  'public/invoice-paid-pickup.pdf': '287cb73953902b18b01a10593fc16e3a3b7f681d67a81e8c275dc03a0eac8268',
+  'public/invoice-paid-cdek.pdf': '2ea616ed1a08cb5544b3a27db5d03f30d2f5b81a020fb32d50e17eaa5c7d1393',
+  'public/invoice-paid-express.pdf': 'be9726ab212327733b882aa9b7963338fea5dd6d356ad23e81c6a49be0a62f6b',
+  'public/invoice-853710.pdf': 'c71caab763fbc07b3b88cedcfcbad08c4fb7e4b117cb88e5b2c0b218c4935659',
+  'public/invoice-853525.pdf': '03c912e9c0be84557c9292c126dc9a5e69e0507d758efc21219cd36541b9b675',
   'public/invoice-demo.pdf': '2ef1a0789df8505bd1e3615409a79b0af3f1978f07ba7931021730a383d8c7fd',
   'public/invoice-pickup.pdf': '59a2aa080f4e2fb93ba1ac1344c62350f32501b7478c48b9526cab0daf2e68b1',
   'public/invoice-cdek.pdf': '37ef928509c451f2e711675310627ca1a7be74a99b9ec7779f5f16762724ddce',

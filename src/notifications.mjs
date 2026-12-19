@@ -12,6 +12,8 @@ export function timeline(order) {
   }
   if (order.invoice) log.push([`Выставлен счёт № ${order.invoice.number}`,
     `В него вошли ${order.processedCount} позиций. Скачайте учебный PDF в карточке счёта.`]);
+  if (order.invoice && order.paymentStatus === 'paid') log.push(['Счёт оплачен',
+    `Оплата получена за ${order.processedCount} позиций. Готовим товары к отгрузке. Тройник ещё подбираем.`]);
   return log;
 }
 

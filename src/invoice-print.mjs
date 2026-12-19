@@ -40,7 +40,7 @@ export function prepareInvoicePrint(view, quote) {
   const deliveryTime = method.eta ? `Срок после отгрузки — ${method.eta}.` : 'Самовывоз бесплатно.';
   document.getElementById('invoice-print').replaceChildren(
     block('bill-caption', `Заявка № ${view.number}`, node('b', 'Учебный документ / Не для оплаты')),
-    block('bill-title', node('h1', `Счёт № ${invoice.number}`), paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен'),
+    block('bill-title', node('h1', `Счёт № ${invoice.number}`), paymentStatus === 'paid' ? node('b','Оплачен') : 'Не оплачен'),
     block('bill-parties',
       node('div', node('small', 'Плательщик'), node('b', payer.name),
         node('p', `ИНН ${payer.inn} · КПП ${payer.kpp}`), node('p', `${payer.address} · ${payer.email}`)),
@@ -52,7 +52,7 @@ export function prepareInvoicePrint(view, quote) {
     block('bill-cost', `Товары · ${matched.length} позиций`, node('span', `${money(goods)} ₽`)),
     block('bill-cost', node('div', node('b', `Доставка · ${method.name}`), node('small', deliveryTime)),
       node('span', `${money(method.feeKopecks)} ₽`)),
-    block('bill-total', 'Итого с доставкой', node('b', `${money(amount)} ₽`)),
+    block('bill-total', paymentStatus === 'paid' ? 'Оплачено с доставкой' : 'Итого с доставкой', node('b', `${money(amount)} ₽`)),
     ...pending.map(item => block('bill-pending', node('b', `Позиция № ${item.id} пока в подборе`),
       node('p', `${item.clientName}, ${quantity(item)} Цена и срок отгрузки уточняются. В сумму счёта не входит.`))),
     node('small', 'Отдельное начисление НДС не предусмотрено.'),

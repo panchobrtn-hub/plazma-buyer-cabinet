@@ -21,6 +21,7 @@
   #invoice-print .bill-caption {text-transform:uppercase;font-weight:700}
   #invoice-print .bill-caption b {color:#c90c1f}
   #invoice-print .bill-title {align-items:baseline;color:var(--shade);padding:12pt 0;border-bottom:var(--rule)}
+  #invoice-print .bill-title b {color:#13643a;font-size:14pt}
   #invoice-print h1 {font:700 25pt/1.1 Arial,sans-serif;letter-spacing:normal;color:var(--ink)}
   #invoice-print .bill-parties {display:grid;grid-template-columns:59% 41%;padding:11pt 0 15pt;line-height:1.55}
   #invoice-print .bill-parties small {margin:0 0 3pt;font-weight:bold;text-transform:uppercase}

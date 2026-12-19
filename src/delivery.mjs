@@ -11,6 +11,14 @@ export function invoiceDownloadLabel(order) {
   return order.processedCount < order.totalCount ? 'Скачать промежуточный счёт' : 'Скачать счёт';
 }
 
+// Отдельный снимок для переключателя «Демо». Оплата на сервере не меняется.
+export function paidDemo(snapshot) {
+  if (snapshot.stage !== 'partial' || !snapshot.invoice?.isTraining) {
+    throw new Error('Для показа оплаты нужен учебный счёт');
+  }
+  return {...snapshot,stage:'paid',paymentStatus:'paid'};
+}
+
 export function invoiceQuote(order, methodId) {
   if (!order.invoice) return null;
   const method = methods.find(option => option.id === methodId);
@@ -19,7 +27,8 @@ export function invoiceQuote(order, methodId) {
   if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(order.totalKopecks) || order.totalKopecks < 0) {
     throw new RangeError('Проверьте стоимость товаров');
   }
-  return { method, amount, goods: order.totalKopecks };
+  const variant = (order.paymentStatus === 'paid' ? 'paid-' : '') + method.id;
+  return { method, amount, goods: order.totalKopecks, variant };
 }
 
 export function selectedDelivery(number, storage = () => window.localStorage) {

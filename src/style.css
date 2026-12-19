@@ -51,7 +51,7 @@ small {display:block;color:var(--muted);font-size:.81rem}
 header {border-bottom:1px solid var(--line)}
 .mast,.brand,.primary,.demo,.customer,.invoice-title,.no-invoice,.choice,.eta,footer,footer a,
 .section-head,.heading,.subtotal,.dialog-head,.product {display:flex;align-items:center}
-.mast {gap:clamp(18px,2.6vw,42px);padding-block:21px}
+.mast {gap:clamp(16px,2vw,35px);padding-block:21px}
 .brand {gap:6px;font-size:.99rem;font-weight:900;letter-spacing:.005em;line-height:1.1;white-space:nowrap}
 .brand small {margin-top:3px;color:#313131;font-size:.655rem;font-weight:650;letter-spacing:.085em}
 .primary {background:var(--action);color:white;font-weight:650;justify-content:center;gap:12px;border-radius:8px;min-height:47px;padding:10px 23px}
@@ -121,7 +121,7 @@ header {border-bottom:1px solid var(--line)}
 .delivery .arrival {display:block;margin-top:2px;font-size:.81rem}
 .change {margin-left:auto;color:var(--deep);font-weight:550;display:flex;align-items:center;gap:2px}
 .change svg {width:17px}
-.delivery:hover b,.delivery:hover {color:var(--deep)}
+button.delivery:hover b,button.delivery:hover {color:var(--deep)}
 .delivery:hover .change {text-decoration:underline;text-underline-offset:3px}
 .text-link {font-weight:550;margin-top:10px}
 .updates {padding:0;margin:10px 0 20px;list-style:none}
@@ -140,6 +140,8 @@ header {border-bottom:1px solid var(--line)}
 .invoice {border:1px solid #ececef;padding:20px 24px 16px;box-shadow:0 4px 20px rgb(20 25 35 / 8%);gap:7px}
 .invoice-title {font-weight:550;font-size:.94rem;gap:5px}
 .tag {background:#ffeb91;font-size:.74rem;font-weight:550;border-radius:5px;padding:4px 8px;white-space:nowrap}
+.tag.paid {display:inline-flex;align-items:center;gap:4px;background:#def6e8;color:#13643a}
+.tag.paid svg {width:15px;height:15px;stroke-width:2.4}
 .total {font-size:1.88rem;font-weight:660;line-height:1.25;letter-spacing:-.03em}
 .total span {color:var(--muted);font-size:.9rem;letter-spacing:0;font-weight:450}
 .bill-lines {color:var(--muted);font-size:.87rem;display:grid;gap:5px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
@@ -211,6 +213,7 @@ table small {display:none}
 .wait {color:var(--warn);display:flex;gap:6px;align-items:center;font-weight:550}
 .wait svg {width:17px;height:17px}
 .unknown {font-size:.88rem;text-align:center;color:var(--muted)}
+.delay-note {display:block;margin:5px auto 0;max-width:46ch;font-size:.8rem;line-height:1.45;color:var(--warn);text-wrap:balance}
 .subtotal {margin-block:18px;font-size:.93rem;color:var(--muted);flex-wrap:wrap}
 .pager,.size-picker,.size-control,.page-info,#page-buttons {display:flex;align-items:center}
 .pager {gap:24px;flex-wrap:wrap;font-size:.88rem;font-variant-numeric:tabular-nums}
@@ -278,7 +281,7 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
 button:disabled {opacity:.62;cursor:wait}
 
 @media(min-width:951px) and (max-width:1160px) {
-  .mast {gap:22px}
+  .mast {gap:16px}
   #overview {gap:16px;grid-template-columns:1fr 345px}
   .status-panel {padding:22px}
   .invoice {padding:18px}
@@ -292,7 +295,7 @@ button:disabled {opacity:.62;cursor:wait}
   .shipping,thead th:nth-child(6) {padding-left:13px}
   thead th:last-child {width:23px}
 }
-@media(max-width:1100px) {
+@media(max-width:1180px) {
   .jump {display:none}
 }
 @media(max-width:950px) {
@@ -335,18 +338,19 @@ button:disabled {opacity:.62;cursor:wait}
   .offer {border-block:1px solid var(--line);padding:12px 0}
   .shipping,.unknown {max-width:none;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--pale);border-radius:5px;padding:9px 10px;font-size:.82rem}
   .shipping small {margin:0}
-  .unknown {grid-row:4}
+  .unknown {grid-row:4;display:block;text-align:left}
+  .delay-note {margin-inline:0;text-wrap:pretty}
   .sku {margin-top:2px}
 }
-@media(min-width:736px) and (max-width:860px) {
-  .mast {display:grid;grid-template-columns:1fr repeat(3,auto);gap:12px 25px}
+@media(min-width:736px) and (max-width:900px) {
+  .mast {display:grid;grid-template-columns:1fr repeat(4,auto);gap:12px 25px}
   #search {grid-row:2;grid-column:1/-1}
 }
 @media(max-width:735px) {
   .delivery {font-size:.8rem}
   .delivery .arrival {font-size:.75rem}
   .invoice-actions button {font-size:.84rem}
-  .mast {display:grid;grid-template-columns:1fr repeat(3,auto);padding-block:10px;gap:8px clamp(2px,2vw,13px)}
+  .mast {display:grid;grid-template-columns:1fr repeat(4,auto);padding-block:10px;gap:8px clamp(2px,1.5vw,13px)}
   .head-action {width:40px;min-height:42px}
   .head-action > :last-child {display:none}
   .brand {font-size:.86rem}
@@ -403,12 +407,15 @@ button:disabled {opacity:.62;cursor:wait}
   #filters span {padding-inline:4px}
 }
 @media(max-width:389px) {
+  .brand {font-size:.75rem;gap:4px}
+  .brand small {font-size:.49rem}
+  .brand img {width:27px;height:27px}
   .delivery {font-size:.76rem;gap:6px}
   .invoice-actions button {font-size:.76rem;gap:4px}
   .delivery-choice {font-size:.84rem;padding:12px;gap:8px}
   .delivery-choice strong {font-size:.8rem}
   .mast {gap:6px 2px}
-  .head-action {width:37px}
+  .head-action {width:clamp(35px,10.8vw,40px)}
   .terms {font-size:.75rem;gap:6px}
   .heading h1 {font-size:1.22rem}
   .heading .demo [data-icon] {display:none}
@@ -437,6 +444,7 @@ button:disabled {opacity:.62;cursor:wait}
   header,.demo,#filters,.eta,.steps,.download,.arrow,.terms,footer a,.customer svg,.pending svg,dialog,.sku,.open-item img {display:none!important}
   .invoice small {text-align:left;color:#111;font-size:9pt;font-weight:600}
   .invoice-actions,.change,.delivery svg {display:none!important}
+  .delay-note {display:none}
   .delivery,.bill-lines {min-height:0;padding-block:3px;font-size:9pt}
   .delivery b {display:inline;margin-left:4px}
   #filter-note,.size-picker,#page-buttons {display:none!important}
