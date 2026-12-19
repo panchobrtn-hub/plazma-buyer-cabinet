@@ -1,9 +1,12 @@
 import { channels, preference, timeline } from './notifications.mjs';
 import { paginate } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
+import { methods, invoiceQuote, selectedDelivery, invoiceDownloadLabel } from './delivery.mjs';
+import { prepareInvoicePrint } from './invoice-print.mjs';
 
 const route = './api/orders/853933';
 const alerts = preference('853933');
+const delivery = selectedDelivery('853933');
 let installPrompt;
 window.addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
@@ -21,6 +24,8 @@ const symbols = {
   search: 'M18 10.7a7.3 7.3 0 1 1-14.6 0 7.3 7.3 0 0 1 14.6 0ZM16 16l5 5',
   user: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
   print: 'M6 8V3h12v5M6 17H3V8h18v9h-3m-12-3h12v7H6ZM17 11h1',
+  share: 'M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 10.5l8-4m-8 7 8 4',
+  box: 'm3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5V14',
   switch: 'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
   truck: 'M2 17V5h13v12H8m7-9h4l3 5v4h-2m-5 0h1M4 17H2m6 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0Zm12 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0Z',
   doc: 'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6M9 17h4',
@@ -37,6 +42,7 @@ const safe = value => String(value).replace(/[&<>"']/g, c => ({
 })[c]);
 const number = new Intl.NumberFormat('ru-RU', {maximumFractionDigits: 2});
 const price = k => number.format(k / 100) + ' ₽';
+const deliveryPrice = method => method.feeKopecks ? price(method.feeKopecks) : 'Бесплатно';
 const qty = item => `${item.quantity} ${safe(item.unit)}`;
 const term = group => group.shippingEta?.replace(' после оплаты', '').replace('-', '–') || 'Уточняется';
 const picture = ({id}) => `<img src="./items/${id}.svg" width="64" height="64" alt="">`;
@@ -116,7 +122,61 @@ function shipping() {
 function demo() {
   show('Этапы заявки', `<p>Выберите момент обработки учебной заявки. Данные поставщика при этом не меняются.</p>
     ${stages.map(([id,title,desc]) => `<button class="choice" data-stage="${id}" aria-pressed="${view.stage === id}">
-    <span><b>${title}</b><small>${desc}</small></span>${icon(view.stage === id ? 'check' : 'next')}</button>`).join('')}`);
+    <span><b>${title}</b><small>${desc}</small></span>${icon(view.stage === id ? 'check' : 'next')}</button>`).join('')}
+    ${view.invoice ? `<a id="original" class="text-link" href="${route}/invoice.pdf" download="DEMO-853933.pdf">${icon('download')}Исходный PDF без доставки</a>` : ''}`);
+}
+
+function chooseDelivery() {
+  show('Способ доставки', `<p>Москва · Одна отправка для ${view.processedCount} позиций из счёта. Срок доставки отсчитывается после отгрузки.</p>
+    ${methods.map(method => `<button class="choice delivery-choice" data-delivery="${method.id}" aria-pressed="${delivery.id === method.id}">
+      <span><b>${method.name}</b><small>${method.eta || 'После готовности товаров'}</small></span>
+      <strong>${deliveryPrice(method)}</strong>
+    </button>`).join('')}
+    <p class="note">Учебные тарифы. При выборе изменятся сумма и PDF счёта. Заявка на доставку не отправляется.</p>`);
+  $('content').querySelectorAll('[data-delivery]').forEach(button => {
+    button.onclick = () => {
+      const saved = delivery.choose(button.dataset.delivery);
+      dialog.close();
+      overview();
+      $('delivery').focus({preventScroll:true});
+      const quote = invoiceQuote(view,delivery.id);
+      $('live').textContent = `${quote.method.name}. Итого ${price(quote.amount)}.` +
+        (saved ? '' : ' Выбор действует до перезагрузки страницы.');
+    };
+  });
+}
+
+async function shareInvoice() {
+  // Ссылка указывает на конкретный учебный PDF, даже если у получателя выбран другой способ.
+  const url = document.querySelector('.invoice .download').href;
+  const { method, amount } = invoiceQuote(view,delivery.id);
+  const title = `Учебный счёт № ${view.invoice.number} · ${method.name} · ${price(amount)}`;
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({title, url});
+      return;
+    } catch (error) {
+      if (error.name === 'AbortError') return;
+    }
+  }
+  show('Поделиться счётом', `<p>${safe(title)}</p>
+    <label class="link-label" for="share-url">Ссылка на PDF</label>
+    <input id="share-url" readonly type="url" value="${safe(url)}">
+    <button class="primary" id="copy-url">Скопировать ссылку</button>
+    <small id="copy-result" role="status"></small>`);
+  const field = $('share-url');
+  const message = $('copy-result');
+  field.onclick = () => field.select();
+  $('copy-url').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      message.textContent = 'Ссылка на счёт скопирована.';
+    } catch {
+      field.focus();
+      field.select();
+      message.textContent = 'Скопируйте выделенную ссылку вручную.';
+    }
+  };
 }
 function showItem(item) {
   const matched = item.status === 'matched';
@@ -170,9 +230,10 @@ $('content').addEventListener('submit',async e=>{
     if (!res.ok) throw new Error('calculation');
     const data=await res.json();
     if (field.value.trim() !== raw) return;
+    const quote = invoiceQuote(view, delivery.id);
     output.innerHTML=`<b>Отдельно за 4 шт. — ${price(data.proposal.amount)}</b>
-      При согласии общая стоимость заявки составит ${price(data.combinedKopecks)}.
-      Первый счёт на ${price(data.original.amount)} останется без изменений.`;
+      При согласии общая стоимость заявки составит ${price(data.combinedKopecks + quote.method.feeKopecks)}.
+      Первый счёт на ${price(quote.amount)} останется без изменений. Дополнительная доставка не учтена.`;
   } catch {
     output.textContent='Сервер не ответил. Повторите расчёт.';
   } finally { button.disabled=false; }
@@ -191,31 +252,54 @@ function overview() {
   const pending = view.items.filter(item => item.status === 'pending');
   const first = stage === 'received';
   const label = first ? 'Заявка получена' : `Подобрано ${processedCount} из ${totalCount} позиций`;
-  const next = invoice
+  const next = invoice && pending.length
     ? `<button class="pending" data-item="${pending[0].id}">
          ${picture(pending[0])}<span><b>Ещё подбираем</b>
          ${safe(pending[0].clientName)} · ${qty(pending[0])}</span>${icon('next')}</button>`
+    : invoice ? '<p class="hint">Все товары вошли в счёт. Проверьте состав и реквизиты.</p>'
     : `<p class="hint">${first ? 'Проверьте список и реквизиты. Дальше подберём товары и уточним цены у поставщиков.' :
         'Вы уже можете сравнить первые предложения. Уточняем цены и сроки ещё по шести позициям.'}</p>`;
   const amount = processedCount ? price(totalKopecks) : 'Цены уточняются';
+  const quote = invoiceQuote(view,delivery.id);
   $('overview').innerHTML = `<section class="status-panel" aria-label="Обработка заявки">
-      <div><h2>${label}</h2>${invoice ? '<p class="next-action">Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.</p>' : ''}</div>
+      <div><h2>${label}</h2>${invoice && pending.length ? '<p class="next-action">Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.</p>' : ''}</div>
       ${progress()}${next}
-      ${processedCount ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('truck')}
+      ${processedCount ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('box')}
         <span>Отгрузка после оплаты <b>${view.shippingGroups.map(group=>
           `<span>${group.count} поз. за ${safe(term(group).replace(' рабочих ', ' раб. '))}</span>`).join('')}</b></span>
-        ${icon('info')}</button>` : ''}</section>
+        ${icon('info')}</button>` : ''}
+      ${quote ? `<button class="delivery" id="delivery" aria-haspopup="dialog">${icon('truck')}
+        <span>Способ доставки <b>${quote.method.name}</b>${quote.method.eta ? `<span class="arrival">${quote.method.eta} после отгрузки</span>` : ''}</span>
+        <span class="change">Изменить ${icon('next')}</span></button>` : ''}</section>
     <section class="invoice" aria-label="Сумма и оплата">
     ${invoice ? `<div class="invoice-title">Счёт № ${safe(invoice.number)} <span class="tag">${view.paymentStatus==='paid'?'Оплачен':'Не оплачен'}</span></div>
-      <div class="total">${amount} <span>за ${processedCount} позиций</span></div>
-      <p>Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.</p>
-      <a class="primary download" href="${route}/invoice.pdf" download="DEMO-853933.pdf">${icon('download')}Скачать счёт <span>PDF</span></a>
+      <div class="bill-lines">
+        <div><span>Товары · ${processedCount} позиций</span><b>${amount}</b></div>
+        <div><span>Доставка</span><b id="delivery-cost">${deliveryPrice(quote.method)}</b></div>
+      </div>
+      <div class="total bill-total"><span>Итого</span> ${price(quote.amount)}</div>
+      ${pending.length ? '<p>Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.</p>' : ''}
+      <a class="primary download" href="./invoice-${quote.method.id}.pdf" download="DEMO-853933-${quote.method.id}.pdf">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
+      <div class="invoice-actions">
+        <button id="print-invoice" aria-label="Распечатать счёт">${icon('print')}Распечатать</button>
+        <button id="share-invoice" aria-label="Поделиться счётом">${icon('share')}Поделиться</button>
+      </div>
       <small>Учебный документ, не для оплаты</small>`
       : `<div class="invoice-title">${first?'Стоимость заявки':'Предварительная сумма'}</div>
         <div class="total">${amount}</div><p>${first?'Сумма появится после подбора товаров.':'Учтены только 4 позиции. Сумма может измениться.'}</p>
         <div class="no-invoice">${icon('doc')}Счёт пока не выставлен</div>`}
     </section>`;
   if ($('terms')) $('terms').onclick=shipping;
+  if (invoice) {
+    $('delivery').onclick = chooseDelivery;
+    $('share-invoice').onclick = shareInvoice;
+    $('print-invoice').onclick = () => {
+      prepareInvoicePrint(view, quote);
+      document.body.classList.add('print-invoice');
+      try { window.print(); }
+      catch { finishInvoicePrint(); $('live').textContent = 'Печать недоступна. Скачайте PDF счёта.'; }
+    };
+  }
 }
 
 function state(snapshot) {
@@ -321,7 +405,11 @@ $('page-size').addEventListener('change',()=>{
 });
 $('page-prev').onclick = ()=>{ renderList(pageIndex-1); goToList(); };
 $('page-next').onclick = ()=>{ renderList(pageIndex+1); goToList(); };
-$('print').onclick = ()=>window.print();
+function finishInvoicePrint() {
+  document.body.classList.remove('print-invoice');
+  $('invoice-print').replaceChildren();
+}
+$('print').onclick = ()=>{ finishInvoicePrint(); window.print(); };
 $('payer').onclick = $('buyer').onclick = ()=>{if (view) details();};
 $('demo').onclick = demo;
 $('news').onclick = notifications;
@@ -349,11 +437,12 @@ document.addEventListener('click',e=>{
   }
 });
 window.addEventListener('beforeprint',()=>{
-  if (!view || printState) return;
+  if (!view || printState || document.body.classList.contains('print-invoice')) return;
   printState = [filter, $('query').value, $('eta').value, pageIndex];
   clearFilters();
 });
 window.addEventListener('afterprint',()=>{
+  finishInvoicePrint();
   if (!printState) return;
   [filter,$('query').value,$('eta').value,pageIndex]=printState;
   printState=null;

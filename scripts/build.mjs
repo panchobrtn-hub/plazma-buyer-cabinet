@@ -3,6 +3,7 @@ import { lstatSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from '
 import { extname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { projectOrder } from '../src/order.mjs';
+import { methods } from '../src/delivery.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const dist = join(root, 'site');
@@ -11,7 +12,9 @@ const sources = [
   ...Array.from({ length: 10 }, (_, i) => `public/items/${i + 1}.svg`),
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
   'public/fonts/OFL.txt', 'src/app.mjs', 'src/style.css', 'src/notifications.mjs', 'src/pagination.mjs',
-  'src/search.mjs', 'public/manifest.webmanifest',
+  'src/search.mjs', 'src/delivery.mjs', 'src/invoice-print.mjs', 'src/invoice-print.css',
+  'public/manifest.webmanifest',
+  ...methods.map(({id}) => `public/invoice-${id}.pdf`),
 ];
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -25,14 +28,21 @@ const types = {
   '.pdf': 'application/pdf',
 };
 
+const invoiceHashes = {
+  'public/invoice-demo.pdf': '2ef1a0789df8505bd1e3615409a79b0af3f1978f07ba7931021730a383d8c7fd',
+  'public/invoice-pickup.pdf': '59a2aa080f4e2fb93ba1ac1344c62350f32501b7478c48b9526cab0daf2e68b1',
+  'public/invoice-cdek.pdf': '37ef928509c451f2e711675310627ca1a7be74a99b9ec7779f5f16762724ddce',
+  'public/invoice-express.pdf': '98f1c288a060fd604c52a85ebe3bc244feec6e54823b0e7ac3966aa4655c668e',
+};
+
 function verify(name, bytes) {
   const ext = extname(name);
   const invalid = () => { throw new Error(`Проверьте содержимое файла ${name}`); };
   if (!types[ext] || !bytes.length) invalid();
   if (ext === '.pdf') {
-    // Скачиваться должен именно исходный учебный счёт.
+    // Оригинал для API и каждый вариант получения имеют отдельную контрольную сумму.
     const hash = createHash('sha256').update(bytes).digest('hex');
-    if (hash !== '2ef1a0789df8505bd1e3615409a79b0af3f1978f07ba7931021730a383d8c7fd') invalid();
+    if (hash !== invoiceHashes[name]) invalid();
     return;
   }
   if (ext === '.woff2') {

@@ -115,6 +115,14 @@ header {border-bottom:1px solid var(--line)}
 .terms b span+span::before {content:"·";margin-inline:-12px 8px}
 .terms svg:last-child {margin-left:auto;width:19px}
 .terms:hover,.terms:hover b,.text-link {color:var(--deep)}
+.delivery {display:flex;align-items:center;gap:10px;text-align:left;font-size:.87rem;min-height:46px;
+  border-top:1px solid var(--line);padding-top:9px;color:var(--muted)}
+.delivery b {color:var(--text);font-weight:550;margin-left:8px}
+.delivery .arrival {display:block;margin-top:2px;font-size:.81rem}
+.change {margin-left:auto;color:var(--deep);font-weight:550;display:flex;align-items:center;gap:2px}
+.change svg {width:17px}
+.delivery:hover b,.delivery:hover {color:var(--deep)}
+.delivery:hover .change {text-decoration:underline;text-underline-offset:3px}
 .text-link {font-weight:550;margin-top:10px}
 .updates {padding:0;margin:10px 0 20px;list-style:none}
 .updates li {position:relative;padding:10px 0 10px 21px;font-size:.9rem}
@@ -134,10 +142,22 @@ header {border-bottom:1px solid var(--line)}
 .tag {background:#ffeb91;font-size:.74rem;font-weight:550;border-radius:5px;padding:4px 8px;white-space:nowrap}
 .total {font-size:1.88rem;font-weight:660;line-height:1.25;letter-spacing:-.03em}
 .total span {color:var(--muted);font-size:.9rem;letter-spacing:0;font-weight:450}
+.bill-lines {color:var(--muted);font-size:.87rem;display:grid;gap:5px;padding:6px 0 10px;border-bottom:1px solid var(--line)}
+.bill-lines div,.bill-total {display:flex;justify-content:space-between;align-items:baseline;gap:6px}
+.bill-lines b {color:var(--text);font-weight:550;white-space:nowrap}
+.bill-total span {font-size:1rem;font-weight:600;color:var(--text)}
+.invoice-actions {display:flex;justify-content:space-evenly;align-items:center;margin-block:-4px}
+.invoice-actions button {display:flex;align-items:center;justify-content:center;gap:7px;
+  flex:1;min-height:40px;border-radius:7px;font-weight:500;font-size:.85rem}
+.invoice-actions button:hover {background:var(--pale);color:var(--deep)}
+.invoice-actions svg {width:18px;height:18px}
 .invoice p,.invoice small {color:var(--muted);font-size:.83rem;line-height:1.45}
 .invoice small {text-align:center;font-size:.75rem}
-.download {margin-top:6px;gap:10px}
-.download span {font-size:.72rem;border:1px solid #ffffffa6;border-radius:4px;padding:0 4px;font-weight:600}
+.primary.download {margin-top:4px;gap:9px;font-size:.94rem;text-align:center;line-height:1.3;text-wrap:balance;padding-inline:10px}
+.download .file-type {font-size:.72rem;border:1px solid #ffffffa6;border-radius:4px;padding:0 4px;font-weight:600}
+@media (min-width:951px) and (max-width:1160px), (max-width:389px) {
+  .primary.download {font-size:.88rem;gap:6px}
+}
 .no-invoice {gap:10px;color:var(--muted);font-weight:500;min-height:44px}
 
 /* Заявка */
@@ -229,6 +249,12 @@ html:has(dialog[open]) {overflow:hidden}
 .choice[aria-pressed="true"] svg {color:var(--action)}
 .choice b {font-weight:600}
 .choice small {margin-top:3px}
+.delivery-choice strong {flex:none;font-weight:600;font-size:.9rem}
+.delivery-choice[aria-pressed="true"] strong {color:var(--deep)}
+.link-label {display:block;margin-top:17px;font-size:.88rem}
+#share-url {width:100%;padding:11px;border-radius:8px;border:1px solid #bbbfc5;margin:6px 0 14px;font-size:.86rem}
+#copy-url {width:100%}
+#copy-result:not(:empty) {margin-top:10px}
 .product {gap:16px;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
 .product img {width:96px;height:96px}
 #content h3 {margin-block:5px}
@@ -270,6 +296,8 @@ button:disabled {opacity:.62;cursor:wait}
   .jump {display:none}
 }
 @media(max-width:950px) {
+  .delivery b {display:block;margin:2px 0 0}
+  .invoice-actions button {font-size:.8rem;min-height:44px}
   .wrap {width:92%}
   .mast {gap:13px;padding-block:15px}
   .head-action {font-size:.74rem}
@@ -315,6 +343,9 @@ button:disabled {opacity:.62;cursor:wait}
   #search {grid-row:2;grid-column:1/-1}
 }
 @media(max-width:735px) {
+  .delivery {font-size:.8rem}
+  .delivery .arrival {font-size:.75rem}
+  .invoice-actions button {font-size:.84rem}
   .mast {display:grid;grid-template-columns:1fr repeat(3,auto);padding-block:10px;gap:8px clamp(2px,2vw,13px)}
   .head-action {width:40px;min-height:42px}
   .head-action > :last-child {display:none}
@@ -372,6 +403,10 @@ button:disabled {opacity:.62;cursor:wait}
   #filters span {padding-inline:4px}
 }
 @media(max-width:389px) {
+  .delivery {font-size:.76rem;gap:6px}
+  .invoice-actions button {font-size:.76rem;gap:4px}
+  .delivery-choice {font-size:.84rem;padding:12px;gap:8px}
+  .delivery-choice strong {font-size:.8rem}
   .mast {gap:6px 2px}
   .head-action {width:37px}
   .terms {font-size:.75rem;gap:6px}
@@ -401,6 +436,9 @@ button:disabled {opacity:.62;cursor:wait}
   .wrap {width:100%}
   header,.demo,#filters,.eta,.steps,.download,.arrow,.terms,footer a,.customer svg,.pending svg,dialog,.sku,.open-item img {display:none!important}
   .invoice small {text-align:left;color:#111;font-size:9pt;font-weight:600}
+  .invoice-actions,.change,.delivery svg {display:none!important}
+  .delivery,.bill-lines {min-height:0;padding-block:3px;font-size:9pt}
+  .delivery b {display:inline;margin-left:4px}
   #filter-note,.size-picker,#page-buttons {display:none!important}
   .pager,.subtotal {display:flex;flex-direction:row;gap:6px;font-size:9pt}
   .pager {width:auto}
