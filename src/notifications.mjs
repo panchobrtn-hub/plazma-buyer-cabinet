@@ -5,15 +5,25 @@ export const channels = new Map([
 ]);
 
 export function timeline(order) {
-  const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Проверьте реквизиты покупателя.`]];
+  const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Проверьте реквизиты покупателя.`, 'done']];
+  const partial = order.processedCount < order.totalCount;
+  const pendingTee = order.invoice && order.processedCount === 9 && order.totalCount === 10;
   if (order.processedCount) {
+    const detail = pendingTee ? 'По тройнику DN160/110 ждём цену и срок отгрузки.'
+      : 'Сравните предложения со своим списком.' + (partial ? ' Подбор продолжается.' : '');
     log.push([`Подобрано ${order.processedCount} из ${order.totalCount}`,
-      order.invoice && order.processedCount===9 ? 'По тройнику DN160/110 ждём цену и срок отгрузки.' : 'Сравните предложения со своим списком. Подбор продолжается.']);
+      detail, partial ? 'partial' : 'done']);
   }
-  if (order.invoice) log.push([`Выставлен счёт № ${order.invoice.number}`,
-    `В него вошли ${order.processedCount} ${order.processedCount===4?'позиции':'позиций'}. Скачайте учебный PDF в карточке счёта.`]);
-  if (order.invoice && order.paymentStatus === 'paid') log.push(['Счёт оплачен',
-    `Оплата получена за ${order.processedCount} позиций. Готовим товары к отгрузке. Тройник ещё подбираем.`]);
+  if (order.invoice) {
+    const positions = `${order.processedCount} ${order.processedCount===4?'позиции':'позиций'}`;
+    log.push([`Выставлен счёт № ${order.invoice.number}`,
+      `В него вошли ${positions}. Скачайте учебный PDF в карточке счёта.`, 'done']);
+    if (order.paymentStatus === 'paid') {
+      const pending = pendingTee ? ' Тройник ещё подбираем.' : partial ? ' Подбор остальных товаров продолжается.' : '';
+      log.push([`Счёт № ${order.invoice.number} оплачен`,
+        `Оплата получена за ${positions}. Готовим товары к отгрузке.${pending}`, 'done']);
+    }
+  }
   return log;
 }
 

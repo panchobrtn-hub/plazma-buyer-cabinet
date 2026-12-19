@@ -145,8 +145,8 @@ button.delivery:hover b,button.delivery:hover {color:var(--deep)}
 .text-link {font-weight:550;margin-top:10px}
 .updates {padding:0;margin:10px 0 20px;list-style:none}
 .updates li {position:relative;padding:10px 0 10px 21px;font-size:.9rem}
-.updates li::before {content:"";position:absolute;left:0;top:17px;background:#c9cbd1;width:8px;height:8px;border-radius:50%}
-.updates li:last-child::before {background:var(--red)}
+.updates li::before {content:"";position:absolute;left:0;top:16px;background:#169452;width:10px;height:10px;border-radius:50%}
+.updates li[data-status="partial"]::before {background:#f5c21b;box-shadow:inset 0 0 0 1px #b98500}
 .updates b,.channel,.install-help summary {font-weight:600}
 .updates small {margin-top:3px}
 .channel {display:block;border-top:1px solid var(--line);padding-top:17px;font-size:.92rem}

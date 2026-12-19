@@ -95,8 +95,9 @@ function notifications() {
   const pending = view.invoice && view.processedCount === view.totalCount - 1;
   const installable = !window.matchMedia('(display-mode: standalone)').matches;
   show('Уведомления', `<small>Заявка № ${safe(view.number)} · В кабинете</small>
-    <ol class="updates">${timeline(view).map(([title,body]) =>
-      `<li><b>${safe(title)}</b><small>${safe(body)}</small></li>`).join('')}</ol>
+    <ol class="updates">${timeline(view).map(([title,body,status]) =>
+      `<li data-status="${status}"><span class="sr">${status==='partial'?'Этап выполнен частично.':'Этап выполнен.'}</span>
+        <b>${safe(title)}</b><small>${safe(body)}</small></li>`).join('')}</ol>
     <label class="channel" for="channel">Куда ещё сообщать об изменениях?</label>
     <select id="channel">${Array.from(channels, ([key,label]) =>
       `<option value="${key}" ${alerts.value===key?'selected':''}>${label}</option>`).join('')}</select>

@@ -72,7 +72,7 @@ test('Демо оплаты сохраняет состав, сумму и по�
   assert.equal(paid.items[9].lineTotalKopecks,null);
   assert.equal(invoiceDownloadLabel(paid),'Скачать промежуточный счёт');
   assert.equal(timeline(paid).length,4);
-  assert.equal(timeline(paid).at(-1)[0],'Счёт оплачен');
+  assert.equal(timeline(paid).at(-1)[0],'Счёт № DEMO-853933 оплачен');
   assert.deepEqual(timeline(paid).slice(0,3),timeline(original));
   for(const {id} of methods) {
     const quote=invoiceQuote(paid,id);

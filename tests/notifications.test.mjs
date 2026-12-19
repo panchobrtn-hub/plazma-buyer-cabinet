@@ -3,6 +3,7 @@ import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import { timeline, channels, preference } from '../src/notifications.mjs';
 import { projectOrder } from '../src/order.mjs';
+import { issueSelection, paidDemo } from '../src/delivery.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
 test('Журнал идёт от раннего события к последнему и не показывает будущие события', () => {
@@ -15,6 +16,26 @@ test('Журнал идёт от раннего события к последн
     if (!view.invoice) assert.doesNotMatch(JSON.stringify(log),/счёт|9 из 10|DN160/);
     else assert.equal(log.at(-1)[0],'Выставлен счёт № DEMO-853933');
   }
+});
+
+test('Выдача и оплата одного счёта завершены, даже когда подбор ещё продолжается', () => {
+  const paid = paidDemo(projectOrder(order));
+  const log = timeline({...paid,invoice:{...paid.invoice,number:'TEST-402'}});
+  assert.deepEqual(log.map(([title,,status])=>[title,status]),[
+    ['Заявка получена','done'],['Подобрано 9 из 10','partial'],
+    ['Выставлен счёт № TEST-402','done'],['Счёт № TEST-402 оплачен','done']
+  ]);
+  const issued = issueSelection(projectOrder(order,'selecting'));
+  assert.deepEqual(timeline(issued).map(event=>event[2]),['done','partial','done']);
+  assert.equal(timeline({...issued,paymentStatus:'paid'}).at(-1)[0],'Счёт № DEMO-853933-4 оплачен');
+});
+
+test('Полный подбор отмечен как выполненный и не содержит сообщения об ожидании', () => {
+  const complete = {...projectOrder(order),processedCount:10};
+  const log = timeline(complete);
+  assert.equal(log[1][0],'Подобрано 10 из 10');
+  assert.equal(log[1][2],'done');
+  assert.doesNotMatch(log[1][1],/продолжается|ждём/);
 });
 
 test('В хранилище только код одного канала, отключение удаляет настройку', () => {
