@@ -306,6 +306,12 @@ function goToList() {
   $('goods').scrollIntoView({block:'start'});
 }
 $('search').addEventListener('submit',e=>{e.preventDefault();goToList();});
+$('clear-query').onclick = ()=>{
+  const input = $('query');
+  input.value = '';
+  input.dispatchEvent(new Event('input',{bubbles:true}));
+  input.focus({preventScroll:true});
+};
 $('query').addEventListener('input',()=>{if (view) renderList();});
 $('eta').addEventListener('change',()=>{filter='all'; renderList();});
 $('page-size').addEventListener('change',()=>{

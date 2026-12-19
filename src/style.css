@@ -61,14 +61,17 @@ header {border-bottom:1px solid var(--line)}
 .query-box {display:flex;position:relative;flex:1;min-width:0}
 #query,#completion {font:inherit;letter-spacing:normal;padding:0 0 0 17px;min-width:0}
 #query {position:relative;flex:1;border:0;outline:0;background:transparent;caret-color:var(--red)}
-#completion {position:absolute;inset:0 24px 0 0;display:flex;align-items:center;white-space:pre;
+#completion {position:absolute;inset:0 40px 0 0;display:flex;align-items:center;white-space:pre;
   overflow:hidden;pointer-events:none;user-select:none;color:#9a9ea7}
 #completion span {flex:none}
 #query-prefix {visibility:hidden}
 #query::placeholder {color:#707176;opacity:1}
+#query::-webkit-search-cancel-button {-webkit-appearance:none;appearance:none;display:none}
 #search button,#close {width:46px;height:45px;display:grid;place-items:center}
+#search #clear-query {width:40px;flex:none;border-radius:6px;outline-offset:-4px}
+#search #query:placeholder-shown + #clear-query {display:none}
 .head-action {display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;font-size:.81rem;min-height:44px}
-.head-action:hover,#search button:hover,.customer:hover,footer a:hover,#close:hover {color:var(--deep)}
+.head-action:hover,#search button:is(:hover,:focus-visible),.customer:hover,footer a:hover,#close:hover {color:var(--deep)}
 .heading,.section-head,.invoice-title,.subtotal,footer,.dialog-head,.choice {justify-content:space-between;gap:16px}
 .heading {margin-top:32px;margin-bottom:23px}
 .customer {color:var(--muted);gap:5px;margin-top:6px;font-size:.93rem;min-height:23px}
