@@ -54,7 +54,7 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe}) {
     let query = '';
     const progress = view.processedCount ? `Подобрано ${view.processedCount} из ${view.totalCount}` : 'Заявка получена';
     const total = quote ? price(quote.amount) : view.processedCount ? price(view.totalKopecks) : 'Цена уточняется';
-    const currentInfo = quote ? (view.paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен') :
+    const currentInfo = view.invoice ? (view.paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен') :
       (view.processedCount ? 'Предварительно' : 'Без счёта');
 
     function orderButton(order) {

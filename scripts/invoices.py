@@ -1,4 +1,4 @@
-"""Подготовка трёх вариантов счёта до и после оплаты и двух PDF прежних заказов.
+"""Подготовка счетов на 4 и 9 позиций, копий с отметкой об оплате и PDF прежних заказов.
 
 Python 3.12, reportlab==4.4.10, Node.js 22+, Arial (arial.ttf и arialbd.ttf).
     python scripts/invoices.py
@@ -33,11 +33,14 @@ def read_data():
     source = """
     import {readFileSync} from 'node:fs';
     import {projectOrder} from './src/order.mjs';
-    import {methods, invoiceQuote} from './src/delivery.mjs';
+    import {methods, invoiceQuote, issueSelection} from './src/delivery.mjs';
     import {historyOrders} from './src/history-data.mjs';
-    const order = projectOrder(JSON.parse(readFileSync('public/order.json', 'utf8')));
+    const raw = JSON.parse(readFileSync('public/order.json', 'utf8'));
+    const order = projectOrder(raw);
     const quotes = methods.map(method => invoiceQuote(order, method.id));
-    console.log(JSON.stringify({order, quotes, historyOrders}));
+    const first = issueSelection(projectOrder(raw, 'selecting'));
+    const firstQuotes = methods.map(method => invoiceQuote(first, method.id));
+    console.log(JSON.stringify({order, quotes, historyOrders, first, firstQuotes}));
     """
     result = subprocess.check_output(
         ["node", "--input-type=module", "-e", source], cwd=ROOT, encoding="utf-8"
@@ -54,11 +57,20 @@ def read_data():
     history = data["historyOrders"]
     if sorted(purchase["number"] for purchase in history) != ["853525", "853710"]:
         raise ValueError("Ожидалось два учебных заказа в истории")
-    return order, quotes, history
+    first = data["first"]
+    if not (first["invoice"]["number"] == "DEMO-853933-4" and first["paymentStatus"] == "unpaid"
+            and first["invoice"]["isTraining"] and first["totalCount"] == 10
+            and sorted(q["variant"] for q in data["firstQuotes"]) ==
+                ["first4-cdek", "first4-express", "first4-pickup"]
+            and all(i["status"] == "pending" and i["supplierSku"] is None
+                    and i["lineTotalKopecks"] is None and i["unitPriceKopecks"] is None
+                    for i in first["items"][4:])):
+        raise ValueError("На этапе подбора ожидались только первые четыре предложения")
+    return order, quotes, history, first, data["firstQuotes"]
 
 
 def documents():
-    order, quotes, history = read_data()
+    order, quotes, history, first, first_quotes = read_data()
     for quote in quotes:
         yield quote["method"]["id"], order, quote
 
@@ -82,6 +94,8 @@ def documents():
     # Оплата промежуточного счёта не означает получение товаров или завершение подбора.
     for quote in quotes:
         yield "paid-" + quote["method"]["id"], {**order, "paymentStatus": "paid"}, quote
+    for quote in first_quotes:
+        yield quote["variant"], first, quote
 
 
 def money(kopecks):
@@ -176,6 +190,9 @@ def render(order, quote):
     if received:
         text(LEFT, y + 155, "Оплата подтверждена · Заказ получен", 10.5, bold=True)
         text(LEFT, y + 172, f"В счёте указаны цены на {order['date']}. Повторная оплата не требуется.")
+    elif order["totalCount"] - count > 1:
+        text(LEFT, y + 158, f"Ещё {order['totalCount'] - count} позиций в подборе.", 10.5, bold=True)
+        text(LEFT, y + 175, "Их цены и сроки отгрузки уточняются. В сумму счёта они не входят.")
     else:
         pending = order["items"][9]
         text(LEFT, y + 158, f"Позиция № {pending['id']} пока в подборе", 10.5, bold=True)

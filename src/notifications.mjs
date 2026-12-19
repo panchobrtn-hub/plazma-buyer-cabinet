@@ -8,10 +8,10 @@ export function timeline(order) {
   const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Проверьте реквизиты покупателя.`]];
   if (order.processedCount) {
     log.push([`Подобрано ${order.processedCount} из ${order.totalCount}`,
-      order.invoice ? 'По тройнику DN160/110 ждём цену и срок отгрузки.' : 'Сравните предложения со своим списком. Подбор продолжается.']);
+      order.invoice && order.processedCount===9 ? 'По тройнику DN160/110 ждём цену и срок отгрузки.' : 'Сравните предложения со своим списком. Подбор продолжается.']);
   }
   if (order.invoice) log.push([`Выставлен счёт № ${order.invoice.number}`,
-    `В него вошли ${order.processedCount} позиций. Скачайте учебный PDF в карточке счёта.`]);
+    `В него вошли ${order.processedCount} ${order.processedCount===4?'позиции':'позиций'}. Скачайте учебный PDF в карточке счёта.`]);
   if (order.invoice && order.paymentStatus === 'paid') log.push(['Счёт оплачен',
     `Оплата получена за ${order.processedCount} позиций. Готовим товары к отгрузке. Тройник ещё подбираем.`]);
   return log;

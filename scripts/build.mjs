@@ -13,11 +13,12 @@ const sources = [
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
   'public/fonts/OFL.txt', 'src/app.mjs', 'src/style.css', 'src/notifications.mjs', 'src/pagination.mjs',
   'src/search.mjs', 'src/delivery.mjs', 'src/invoice-print.mjs', 'src/invoice-print.css',
-  'src/history.mjs', 'src/history.css', 'src/history-data.mjs',
+  'src/history.mjs', 'src/history.css', 'src/history-data.mjs', 'src/chat.mjs',
   'public/invoice-853710.pdf', 'public/invoice-853525.pdf',
   'public/manifest.webmanifest',
   ...methods.map(({id}) => `public/invoice-${id}.pdf`),
   ...methods.map(({id}) => `public/invoice-paid-${id}.pdf`),
+  ...methods.map(({id}) => `public/invoice-first4-${id}.pdf`),
 ];
 const types = {
   '.html': 'text/html; charset=utf-8',
@@ -32,6 +33,9 @@ const types = {
 };
 
 const invoiceHashes = {
+  'public/invoice-first4-pickup.pdf': '790466d29179697f65010f34a48c78622b4bf0710921f89313756175f2e14068',
+  'public/invoice-first4-cdek.pdf': 'b914638ef77b184b9ff8c1468a9d52a0568dcbf10da1a7d6614d3cfa80d4dea2',
+  'public/invoice-first4-express.pdf': '2130be19b40bc6c034aae3226b692114a1cb437412f67c30b17e50202da9f0ae',
   'public/invoice-paid-pickup.pdf': '287cb73953902b18b01a10593fc16e3a3b7f681d67a81e8c275dc03a0eac8268',
   'public/invoice-paid-cdek.pdf': '2ea616ed1a08cb5544b3a27db5d03f30d2f5b81a020fb32d50e17eaa5c7d1393',
   'public/invoice-paid-express.pdf': 'be9726ab212327733b882aa9b7963338fea5dd6d356ad23e81c6a49be0a62f6b',

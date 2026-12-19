@@ -56,6 +56,8 @@ header {border-bottom:1px solid var(--line)}
 .brand small {margin-top:3px;color:#313131;font-size:.655rem;font-weight:650;letter-spacing:.085em}
 .primary {background:var(--action);color:white;font-weight:650;justify-content:center;gap:12px;border-radius:8px;min-height:47px;padding:10px 23px}
 .primary:hover {background:var(--deep)}
+.shop-tools {display:flex;flex:1;gap:inherit;min-width:0}
+#store {white-space:nowrap}
 #search {display:flex;flex:1;border:1px solid #dedfe1;border-radius:8px;min-width:0}
 #search:focus-within {border-color:var(--red);box-shadow:0 0 0 2px var(--soft)}
 .query-box {display:flex;position:relative;flex:1;min-width:0}
@@ -73,7 +75,13 @@ header {border-bottom:1px solid var(--line)}
 .head-action {display:flex;align-items:center;flex-direction:column;justify-content:center;gap:3px;font-size:.81rem;min-height:44px}
 .head-action:hover,#search button:is(:hover,:focus-visible),.customer:hover,footer a:hover,#close:hover {color:var(--deep)}
 .heading,.section-head,.invoice-title,.subtotal,footer,.dialog-head,.choice {justify-content:space-between;gap:16px}
-.heading {margin-top:32px;margin-bottom:23px}
+.heading {display:grid;grid-template-columns:1fr auto 1fr;margin:23px 0}
+.demo-panel {padding:7px 9px 9px;background:var(--pale);border:1px solid #d6d9de;border-radius:12px;text-align:center}
+#demo-note {margin:0 3px 5px;font-size:.76rem;color:#545860}
+#demo {width:100%;justify-content:center}
+#manager {justify-self:end;display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;padding:9px 16px;
+  border:1px solid #efabb1;border-radius:8px;color:var(--deep);font-weight:600;font-size:.92rem}
+#manager:is(:hover,:focus-visible) {background:var(--soft);border-color:var(--action)}
 .customer {color:var(--muted);gap:5px;margin-top:6px;font-size:.93rem;min-height:23px}
 .customer svg {width:16px;height:16px}
 .demo {background:white;min-height:42px;border:1px solid #dddfe2;border-radius:8px;padding:8px 14px;font-size:.9rem;font-weight:500;white-space:pre}
@@ -161,6 +169,27 @@ button.delivery:hover b,button.delivery:hover {color:var(--deep)}
   .primary.download {font-size:.88rem;gap:6px}
 }
 .no-invoice {gap:10px;color:var(--muted);font-weight:500;min-height:44px}
+.invoice-request {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-top:12px;border-top:1px solid var(--line)}
+.invoice-request .no-invoice {flex:1 1 110px;gap:7px;font-size:.85rem;line-height:1.35}
+#request-invoice {color:var(--deep);background:var(--soft);border:1px solid #ffced2;font-weight:600;
+  font-size:.85rem;min-height:44px;padding:9px 12px;border-radius:8px;white-space:nowrap}
+#request-invoice:hover {border-color:var(--deep);background:#ffe5e7}
+.request-lines {list-style:none;padding:0;margin:10px 0 0}
+.request-lines li,.request-summary,.request-total {display:flex;align-items:baseline;justify-content:space-between;gap:12px;
+  padding:12px 0;border-top:1px solid var(--line);font-size:.9rem}
+.request-lines b,.request-total b,.request-summary b {font-weight:600;white-space:nowrap}
+.request-summary {font-size:.85rem;padding:7px 0;border:0;color:var(--muted)}
+.request-summary:nth-of-type(1) {border-top:1px solid var(--line)}
+.request-hint {margin-top:10px;text-align:center}
+.request-lines small {margin-top:4px}
+.request-total {font-size:1rem}
+#confirm-request {width:100%;margin-top:16px}
+@media(max-width:950px) {
+  .invoice-request .no-invoice svg {display:none}
+  .invoice-request {gap:6px}
+  #request-invoice {font-size:.8rem;padding-inline:9px}
+}
 
 /* Заявка */
 #goods {margin-top:36px;outline:0}
@@ -258,6 +287,22 @@ html:has(dialog[open]) {overflow:hidden}
 #share-url {width:100%;padding:11px;border-radius:8px;border:1px solid #bbbfc5;margin:6px 0 14px;font-size:.86rem}
 #copy-url {width:100%}
 #copy-result:not(:empty) {margin-top:10px}
+dialog:has(#chat-log) {width:min(510px,94vw)}
+dialog:has(#chat-log) .dialog-head {margin-bottom:0}
+.chat-info {margin-bottom:16px}
+#chat-log {display:flex;flex-direction:column;gap:10px;overflow:auto;max-height:min(43dvh,380px);overscroll-behavior:contain;padding:2px 4px 2px 0}
+#chat-log > div {width:fit-content;max-width:92%;border-radius:12px;padding:10px 14px;white-space:pre-line;overflow-wrap:anywhere;font-size:.92rem}
+#chat-log .bot-reply {background:var(--pale);border-bottom-left-radius:3px}
+#chat-log .chat-question {align-self:flex-end;background:var(--soft);border-bottom-right-radius:3px}
+.chat-topics {display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}
+.chat-topics button {padding:7px 11px;border-radius:18px;border:1px solid #dadce0;font-size:.81rem;font-weight:500}
+.chat-topics button:is(:hover,:focus-visible) {color:var(--deep);border-color:#efabb1;background:var(--soft)}
+#chat-form {display:flex;align-items:center;border:1px solid #bbbfc5;padding:4px;border-radius:10px}
+#chat-form:focus-within {border-color:var(--action);box-shadow:0 0 0 2px var(--soft)}
+#manager-message {min-width:0;flex:1;padding:9px 8px;font-size:1rem;border:0;outline:none;background:none}
+#send-message {min-height:42px;width:42px;padding:0}
+#send-message:disabled {background:#dadde2;cursor:default;color:#555962;opacity:1}
+.chat-note {margin-top:10px}
 .product {gap:16px;padding-bottom:18px;margin-bottom:20px;border-bottom:1px solid var(--line)}
 .product img {width:96px;height:96px}
 #content h3 {margin-block:5px}
@@ -296,7 +341,7 @@ button:disabled {opacity:.62;cursor:wait}
   thead th:last-child {width:23px}
 }
 @media(max-width:1180px) {
-  .jump {display:none}
+  #store {padding-inline:14px;gap:8px;font-size:.9rem}
 }
 @media(max-width:950px) {
   .delivery b {display:block;margin:2px 0 0}
@@ -307,7 +352,9 @@ button:disabled {opacity:.62;cursor:wait}
   .terms b {display:grid;margin:2px 0 0}
   .terms b span+span::before {display:none}
   #query,#completion {padding-left:10px;font-size:.93rem}
-  .heading {margin-top:22px}
+  .heading {margin-top:22px;gap:8px}
+  #demo-note {max-width:210px;margin-inline:auto;font-size:.74rem;text-wrap:balance}
+  #manager {padding-inline:12px}
   h1 {font-size:1.68rem}
   #overview {grid-template-columns:1fr 300px;gap:14px}
   .status-panel {padding:19px;gap:16px}
@@ -342,9 +389,9 @@ button:disabled {opacity:.62;cursor:wait}
   .delay-note {margin-inline:0;text-wrap:pretty}
   .sku {margin-top:2px}
 }
-@media(min-width:736px) and (max-width:900px) {
+@media(min-width:736px) and (max-width:1080px) {
   .mast {display:grid;grid-template-columns:1fr repeat(4,auto);gap:12px 25px}
-  #search {grid-row:2;grid-column:1/-1}
+  .shop-tools {grid-row:2;grid-column:1/-1;gap:14px}
 }
 @media(max-width:735px) {
   .delivery {font-size:.8rem}
@@ -356,11 +403,18 @@ button:disabled {opacity:.62;cursor:wait}
   .brand {font-size:.86rem}
   .brand img {width:32px;height:32px}
   .brand small {font-size:.57rem}
-  #search {grid-row:2;grid-column:1/-1}
+  .shop-tools {grid-row:2;grid-column:1/-1;gap:8px}
+  #store {padding-inline:10px;gap:6px;min-height:42px;font-size:.81rem}
+  #store svg {height:18px;width:18px}
   #query,#completion {padding-left:12px;font-size:1rem}
   #search button {height:40px}
   .desktop {display:none}
-  .heading {margin:20px 0 16px;align-items:flex-start;gap:5px}
+  .heading {margin:18px 0 16px;grid-template-columns:1fr auto;gap:12px 4px}
+  .demo-panel {grid-area:2 / 1 / 3 / -1;justify-self:center;width:min(100%,310px);padding:5px 7px 7px}
+  #demo-note {max-width:none;font-size:.72rem;margin-bottom:4px}
+  #manager {padding:7px 9px;gap:5px;font-size:.81rem}
+  #manager svg {width:18px;height:18px}
+  #demo {min-height:40px}
   .heading h1 {font-size:1.37rem;letter-spacing:-.04em}
   .demo {padding:8px 10px;font-size:.8rem;min-height:36px}
   .demo [data-icon="switch"] {margin-right:6px}
@@ -407,6 +461,7 @@ button:disabled {opacity:.62;cursor:wait}
   #filters span {padding-inline:4px}
 }
 @media(max-width:389px) {
+  #store [data-icon] {display:none}
   .brand {font-size:.75rem;gap:4px}
   .brand small {font-size:.49rem}
   .brand img {width:27px;height:27px}
@@ -418,7 +473,9 @@ button:disabled {opacity:.62;cursor:wait}
   .head-action {width:clamp(35px,10.8vw,40px)}
   .terms {font-size:.75rem;gap:6px}
   .heading h1 {font-size:1.22rem}
-  .heading .demo [data-icon] {display:none}
+  #manager {max-width:96px;font-size:.77rem;padding:5px 7px}
+  #manager [data-icon] {display:none}
+  .chat-topics button {font-size:.77rem;padding:7px 9px}
   .status-panel,.invoice {padding:14px}
   .invoice-title {font-size:.81rem}
   .section-head {flex-wrap:wrap;gap:10px}
@@ -432,6 +489,10 @@ button:disabled {opacity:.62;cursor:wait}
   .shipping {padding:8px 6px;font-size:.78rem}
   .shipping small {font-size:.7rem}
 }
+@media(max-width:365px) {
+  .shop-tools:has(#query:not(:placeholder-shown)) #store {width:42px;gap:0;font-size:0}
+  .shop-tools:has(#query:not(:placeholder-shown)) #store [data-icon] {display:inline-flex}
+}
 @media(prefers-reduced-motion:no-preference) {
   html {scroll-behavior:smooth}
   dialog[open] {animation:enter .21s cubic-bezier(.12,.79,.23,1)}
@@ -443,7 +504,7 @@ button:disabled {opacity:.62;cursor:wait}
   .wrap {width:100%}
   header,.demo,#filters,.eta,.steps,.download,.arrow,.terms,footer a,.customer svg,.pending svg,dialog,.sku,.open-item img {display:none!important}
   .invoice small {text-align:left;color:#111;font-size:9pt;font-weight:600}
-  .invoice-actions,.change,.delivery svg {display:none!important}
+  .invoice-actions,.change,.delivery svg,#request-invoice {display:none!important}
   .delay-note {display:none}
   .delivery,.bill-lines {min-height:0;padding-block:3px;font-size:9pt}
   .delivery b {display:inline;margin-left:4px}
@@ -452,6 +513,8 @@ button:disabled {opacity:.62;cursor:wait}
   .pager {width:auto}
   .subtotal strong {width:auto}
   .heading,#goods {margin:12px 0}
+  .heading {display:block}
+  .demo-panel,#manager {display:none!important}
   #overview {display:grid;grid-template-columns:1fr 1fr}
   .status-panel,.invoice {padding:10px;box-shadow:none;gap:5px}
   .pending {min-height:0;padding:4px}

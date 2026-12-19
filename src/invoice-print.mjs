@@ -49,12 +49,14 @@ export function prepareInvoicePrint(view, quote) {
     node('table',
       node('thead', node('tr', ...labels.map(label => node('th', label)))),
       node('tbody', ...matched.map(invoiceRow))),
-    block('bill-cost', `Товары · ${matched.length} позиций`, node('span', `${money(goods)} ₽`)),
+    block('bill-cost', `Товары · ${matched.length} ${matched.length===4?'позиции':'позиций'}`, node('span', `${money(goods)} ₽`)),
     block('bill-cost', node('div', node('b', `Доставка · ${method.name}`), node('small', deliveryTime)),
       node('span', `${money(method.feeKopecks)} ₽`)),
     block('bill-total', paymentStatus === 'paid' ? 'Оплачено с доставкой' : 'Итого с доставкой', node('b', `${money(amount)} ₽`)),
-    ...pending.map(item => block('bill-pending', node('b', `Позиция № ${item.id} пока в подборе`),
-      node('p', `${item.clientName}, ${quantity(item)} Цена и срок отгрузки уточняются. В сумму счёта не входит.`))),
+    ...(pending.length > 1 ? [block('bill-pending',node('b',`Ещё ${pending.length} позиций в подборе`),
+      node('p','Их цены и сроки отгрузки уточняются. В сумму счёта они не входят.'))] :
+      pending.map(item => block('bill-pending', node('b', `Позиция № ${item.id} пока в подборе`),
+        node('p', `${item.clientName}, ${quantity(item)} Цена и срок отгрузки уточняются. В сумму счёта не входит.`)))),
     node('small', 'Отдельное начисление НДС не предусмотрено.'),
     block('bill-footer', node('b', `Учебный вариант · ${method.name}`), '1 / 1'),
   );

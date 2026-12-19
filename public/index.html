@@ -21,17 +21,19 @@
       <div class="brand"><img src="./icon.svg" alt="" width="39" height="39">
         <div>ПЛАЗМА ОНЛАЙН<small>кабинет покупателя</small></div>
       </div>
-      <a class="primary jump" href="#goods"><span data-icon="list"></span>К товарам</a>
-      <form id="search" role="search">
-        <div class="query-box">
-          <div id="completion" aria-hidden="true" hidden><span id="query-prefix"></span><span id="query-tail"></span></div>
-          <input type="search" id="query" aria-label="Поиск по заявке" aria-autocomplete="inline" aria-describedby="query-help"
-                 placeholder="Название или артикул" autocomplete="off" maxlength="150" spellcheck="false">
-          <button type="button" id="clear-query" aria-label="Очистить поиск" data-icon="close"></button>
-        </div>
-        <span id="query-help" class="sr">Стрелка вправо дополняет слово в конце строки. Escape скрывает подсказку.</span>
-        <button type="submit" aria-label="Найти в заявке" data-icon="search"></button>
-      </form>
+      <div class="shop-tools">
+        <button class="primary" id="store" aria-haspopup="dialog" title="В магазин"><span data-icon="store"></span>В магазин</button>
+        <form id="search" role="search">
+          <div class="query-box">
+            <div id="completion" aria-hidden="true" hidden><span id="query-prefix"></span><span id="query-tail"></span></div>
+            <input type="search" id="query" aria-label="Поиск по заявке" aria-autocomplete="inline" aria-describedby="query-help"
+                   placeholder="Название или артикул" autocomplete="off" maxlength="150" spellcheck="false">
+            <button type="button" id="clear-query" aria-label="Очистить поиск" data-icon="close"></button>
+          </div>
+          <span id="query-help" class="sr">Стрелка вправо дополняет слово в конце строки. Escape скрывает подсказку.</span>
+          <button type="submit" aria-label="Найти в заявке" data-icon="search"></button>
+        </form>
+      </div>
       <button class="head-action" id="payer" aria-label="Реквизиты покупателя"><span data-icon="user"></span><span>Реквизиты</span></button>
       <button class="head-action" id="news" aria-haspopup="dialog" aria-label="Уведомления по заявке" disabled><span data-icon="bell"></span><span>Уведомления</span></button>
       <button class="head-action" id="print" aria-label="Печать заявки"><span data-icon="print"></span><span>Печать заявки</span></button>
@@ -47,7 +49,11 @@
           <h1 id="title"></h1>
           <button class="customer" id="buyer"><span id="buyer-name"></span><span data-icon="next"></span></button>
         </div>
-        <button class="demo" id="demo" aria-haspopup="dialog"><span data-icon="switch"></span>Демо<span class="desktop"> · Сменить этап</span><span data-icon="down"></span></button>
+        <div class="demo-panel">
+          <small id="demo-note">В кабинете покупателя этого блока не будет</small>
+          <button class="demo" id="demo" aria-describedby="demo-note" aria-haspopup="dialog"><span data-icon="switch"></span>Демо · Сменить этап<span data-icon="down"></span></button>
+        </div>
+        <button id="manager" aria-haspopup="dialog"><span data-icon="chat"></span>Чат по заказу</button>
       </div>
       <div id="overview"></div>
       <section id="goods" tabindex="-1" aria-labelledby="goods-title">

@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { projectOrder } from '../src/order.mjs';
-import { invoiceQuote, invoiceDownloadLabel, methods, selectedDelivery } from '../src/delivery.mjs';
+import { invoiceQuote, invoiceDownloadLabel, methods, selectedDelivery, checkoutQuote, issueSelection } from '../src/delivery.mjs';
+import { timeline } from '../src/notifications.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
 
@@ -54,5 +55,37 @@ test('Некорректные способы и суммы не образую�
   assert.throws(()=>invoiceQuote(order,'unknown'), RangeError);
   for (const totalKopecks of [null,-1,1.5,Number.MAX_SAFE_INTEGER]) {
     assert.throws(()=>invoiceQuote({...order,totalKopecks},'express'),RangeError);
+  }
+});
+
+test('Предварительная сумма и счёт на четыре позиции включают выбранную доставку один раз',()=>{
+  const draft = projectOrder(order,'selecting');
+  const issued = issueSelection(draft);
+  assert.equal(issued.invoice.number,'DEMO-853933-4');
+  assert.equal(issued.paymentStatus,'unpaid');
+  assert.equal(invoiceDownloadLabel(issued),'Скачать промежуточный счёт');
+  assert.deepEqual(issued.items,draft.items);
+  assert.equal(draft.invoice,null);
+  assert.equal(draft.paymentStatus,null);
+  assert.equal(timeline(draft).length,2);
+  assert.equal(timeline(issued).at(-1)[0],'Выставлен счёт № DEMO-853933-4');
+  assert.doesNotMatch(JSON.stringify(timeline(issued)),/DN160|9 из 10/);
+  for(const [id,amount] of [['pickup',5473400],['cdek',5543400],['express',5593400]]) {
+    const preview = checkoutQuote(draft,id);
+    assert.equal(preview.goods,5473400);
+    assert.equal(preview.variant,'first4-'+id);
+    assert.equal(preview.amount,amount);
+    assert.deepEqual(preview,invoiceQuote(issued,id));
+    assert.notEqual(preview.variant,invoiceQuote(projectOrder(order),id).variant);
+  }
+});
+
+test('Запрос доступен только до выдачи документа на первые четыре предложения',()=>{
+  const draft = projectOrder(order,'selecting');
+  const received = projectOrder(order,'received');
+  assert.equal(checkoutQuote(received,'cdek'),null);
+  for(const snapshot of [received,issueSelection(draft),projectOrder(order),
+    {...draft,totalKopecks:0},{...draft,processedCount:9},{...draft,items:draft.items.slice(1)}]) {
+    assert.throws(()=>issueSelection(snapshot));
   }
 });

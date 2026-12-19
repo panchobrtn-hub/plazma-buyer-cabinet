@@ -19,6 +19,18 @@ export function paidDemo(snapshot) {
   return {...snapshot,stage:'paid',paymentStatus:'paid'};
 }
 
+// Ветка демонстрации по запросу покупателя. Базовый снимок подбора остаётся без счёта.
+export function issueSelection(snapshot) {
+  const matched = snapshot.items.filter(item => item.status === 'matched');
+  if (snapshot.stage !== 'selecting' || snapshot.number !== '853933' || snapshot.invoice ||
+      snapshot.processedCount !== 4 || matched.length !== 4 || snapshot.totalKopecks !== 5_473_400 ||
+      matched.some((item,i)=>item.id !== i+1) ||
+      matched.reduce((sum,item)=>sum+item.lineTotalKopecks,0) !== snapshot.totalKopecks) {
+    throw new Error('Проверьте состав учебного счёта на четыре позиции');
+  }
+  return {...snapshot, paymentStatus:'unpaid', invoice:{number:'DEMO-853933-4',isTraining:true}};
+}
+
 export function invoiceQuote(order, methodId) {
   if (!order.invoice) return null;
   const method = methods.find(option => option.id === methodId);
@@ -27,8 +39,16 @@ export function invoiceQuote(order, methodId) {
   if (!Number.isSafeInteger(amount) || !Number.isSafeInteger(order.totalKopecks) || order.totalKopecks < 0) {
     throw new RangeError('Проверьте стоимость товаров');
   }
-  const variant = (order.paymentStatus === 'paid' ? 'paid-' : '') + method.id;
+  const prefix = order.stage === 'selecting' ? 'first4-' : order.paymentStatus === 'paid' ? 'paid-' : '';
+  const variant = prefix + method.id;
   return { method, amount, goods: order.totalKopecks, variant };
+}
+
+export function checkoutQuote(snapshot,methodId) {
+  if (snapshot.stage === 'selecting' && !snapshot.invoice) {
+    return invoiceQuote(issueSelection(snapshot), methodId);
+  }
+  return invoiceQuote(snapshot,methodId);
 }
 
 export function selectedDelivery(number, storage = () => window.localStorage) {
