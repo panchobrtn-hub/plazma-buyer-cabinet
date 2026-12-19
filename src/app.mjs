@@ -1,4 +1,4 @@
-import { channels, preference, timeline, notificationInbox } from './notifications.mjs';
+import { channels, preference, recentNotifications, notificationInbox } from './notifications.mjs';
 import { paginate, pageNumbers } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
 import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo, matchedDemo } from './delivery.mjs';
@@ -42,7 +42,6 @@ const symbols = {
   print: 'M6 8V3h12v5M6 17H3V8h18v9h-3m-12-3h12v7H6ZM17 11h1',
   share: 'M8 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM22 5a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM22 19a3 3 0 1 1-6 0 3 3 0 1 1 6 0ZM8 10.5l8-4m-8 7 8 4',
   box: 'm3 7 9-5 9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M7.5 4.5l9 5V14',
-  switch: 'M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm6 10a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z',
   truck: 'M2 17V5h13v12H8m7-9h4l3 5v4h-2m-5 0h1M4 17H2m6 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0Zm12 0a2 2 0 1 0-4 0 2 2 0 1 0 4 0Z',
   doc: 'M5 3h9l5 5v13H5ZM14 3v6h5M9 13h6M9 17h4',
   next: 'm9 6 6 6-6 6', down: 'm6 9 6 6 6-6', up: 'm5 12 7-7 7 7m-7-6v14',
@@ -66,7 +65,7 @@ const stages = [
   ['received', 'Заявка получена', 'Список передан поставщику, цен пока нет'],
   ['partial', 'Подбор товаров · 9 из 10', 'Промежуточный счёт готов, по десятой позиции ждём цену'],
   ['paid', 'Счёт оплачен', 'Готовим к отгрузке 9 позиций, по десятой ждём цену'],
-  ['matched', 'Подобраны все 10 позиций', 'Девять готовы к отгрузке, на тройник есть отдельное предложение'],
+  ['matched', 'Подобраны все 10 позиций', 'Девять готовы к отгрузке, цена тройников известна'],
 ];
 let view;
 let loadingStage = false;
@@ -102,7 +101,7 @@ function notifications() {
   const pending = view.invoice && view.processedCount === view.totalCount - 1;
   const installable = !window.matchMedia('(display-mode: standalone)').matches;
   show('Уведомления', `<small>Заявка № ${safe(view.number)} · В кабинете</small>
-    <ol class="updates">${timeline(view).map(([title,body,status]) =>
+    <ol class="updates">${recentNotifications(view).map(([title,body,status]) =>
       `<li data-status="${status}"><span class="sr">${status==='partial'?'Этап выполнен частично.':'Этап выполнен.'}</span>
         <b>${safe(title)}</b><small>${safe(body)}</small></li>`).join('')}</ol>
     <label class="channel" for="channel">Куда ещё сообщать об изменениях?</label>
@@ -119,7 +118,7 @@ function notifications() {
   function preview(internal) {
     $('example-label').textContent='Пример следующего сообщения · '+(internal?'В кабинете':channels.get(alerts.value));
     $('example-text').textContent=internal
-      ? (view.proposal ? 'Выставлен отдельный счёт на тройник DN160/110. Проверьте его в кабинете.'
+      ? (view.supplementInvoice ? 'Согласован способ доставки тройников. Проверьте условия в кабинете.'
         : pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
       : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
   }
@@ -183,7 +182,9 @@ async function shareInvoice() {
   // Ссылка указывает на конкретный учебный PDF, даже если у получателя выбран другой способ.
   const url = document.querySelector('.invoice .download').href;
   const { method, amount } = checkoutQuote(view,delivery.id);
-  const title = `Учебный счёт № ${view.invoice.number} · ${method.name} · ${price(amount)}`;
+  const title = view.supplementInvoice
+    ? `Дополнительный учебный счёт № ${view.supplementInvoice.number} · ${price(view.supplementInvoice.totalKopecks)}`
+    : `Учебный счёт № ${view.invoice.number} · ${method.name} · ${price(amount)}`;
   if (typeof navigator.share === 'function') {
     try {
       await navigator.share({title, url});
@@ -221,7 +222,7 @@ function showItem(item) {
       : `<h3>${view.stage === 'received' ? 'Ожидает подбора' : 'Подбираем товар'}</h3>
         <p>Когда поставщик подтвердит товар, здесь появятся цена и срок отгрузки. Сейчас эта позиция ${view.invoice ? 'не входит в счёт' : 'не учтена в сумме'}.</p>`}
       ${!matched ? `<button id="item-alert" class="text-link">${icon('bell')}Настроить уведомления</button>` : ''}
-      ${item.separateOffer ? '<p class="note">Учебное предложение. Тройники не входят в оплаченный счёт. Проверьте характеристики и дождитесь отдельного счёта на эту позицию. Доставка пока не рассчитана.</p>' : ''}
+      ${item.separateOffer ? `<p class="note">Дополнительный счёт № ${safe(view.supplementInvoice.number)} выставлен только за тройники. Доставка согласуется отдельно. Учебный документ, не для оплаты.</p>` : ''}
       ${!matched && view.invoice && view.processedCount===9 ? simulator() : ''}
       <p class="note">Изображение схематичное. Сверяйте размеры и характеристики по названию.</p>`);
   if (!matched) $('item-alert').onclick=notifications;
@@ -275,17 +276,24 @@ $('content').addEventListener('submit',async e=>{
 
 function progress() {
   const first = view.stage === 'received';
-  const paid = view.paymentStatus==='paid';
-  const labels = ['Получена', 'Подбор товаров', view.proposal ? 'Часть товаров готова к отгрузке' : 'Подготовка к отгрузке'];
-  const current = first ? 0 : view.proposal ? 2 : 1;
-  return `<ol class="steps" aria-label="Ход обработки">${labels.map((text,i) =>
-    `<li class="${i < current ? 'done' : i === current ? 'current' : ''}" ${i===current?'aria-current="step"':''}>
-      <span class="dot">${i < current ? icon('check') : ''}</span>
-      <span class="step-text">${text}${i===1 && paid ? `<span class="part-paid">${icon('check')}Часть товаров оплачена</span>` : ''}</span>
+  const matched = view.processedCount === view.totalCount;
+  const balanceDue = view.supplementInvoice?.paymentStatus === 'unpaid';
+  const payment = view.paymentStatus === 'paid'
+    ? `<span class="part-paid${balanceDue ? ' balance-due' : ''}">${icon('check')}${balanceDue ? 'Часть товаров не оплачена' : 'Часть товаров оплачена'}</span>`
+    : '';
+  const steps = [
+    {text:'Получена', done:true, current:first},
+    {text:'Подбор товаров', done:matched, current:!first && !matched, note:payment},
+    {text:view.proposal ? 'Часть товаров готова к отгрузке' : 'Подготовка к отгрузке', current:matched}
+  ];
+  return `<ol class="steps" aria-label="Ход обработки">${steps.map(({text, done, current, note}) =>
+    `<li class="${done ? 'done' : current ? 'current' : ''}" ${current?'aria-current="step"':''}>
+      <span class="dot">${done ? icon('check') : ''}</span>
+      <span class="step-text">${text}${note ?? ''}</span>
     </li>`).join('')}</ol>`;
 }
 function overview() {
-  const {stage, processedCount, totalCount, totalKopecks, invoice} = view;
+  const {stage, processedCount, totalCount, totalKopecks, invoice, supplementInvoice} = view;
   const paid = view.paymentStatus === 'paid';
   const pending = view.items.filter(item => item.status === 'pending');
   const first = stage === 'received';
@@ -304,16 +312,23 @@ function overview() {
         'Сравните предложения. Уточняем цены и сроки по остальным позициям.'}</p>`;
   const amount = processedCount ? price(totalKopecks) : 'Цены уточняются';
   const quote = checkoutQuote(view,delivery.id);
-  const deliveryInfo = quote ? `${icon('truck')}<span>Способ доставки <b>${quote.method.name}</b>${quote.method.eta ?
+  const deliveryInfo = quote ? `${icon('truck')}<span>${supplementInvoice ? 'Получение 9 позиций' : 'Способ доставки'} <b>${quote.method.name}</b>${quote.method.eta ?
     `<span class="arrival">${quote.method.eta} после отгрузки</span>` : ''}</span>` : '';
-  const action = view.proposal ? '9 оплаченных позиций готовы к отгрузке. Проверьте предложение по тройнику и дождитесь отдельного счёта.' :
+  const action = supplementInvoice ? '9 оплаченных позиций готовы к отгрузке. Скачайте дополнительный счёт на тройники.' :
     paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена тройника.' :
     'Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.';
-  const note = view.proposal ? 'Этот счёт закрывает первые 9 позиций. Доставка тройников пока не рассчитана.' :
-    paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
+  const note = paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
     'Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.';
-  const totals = quote ? `<div class="bill-lines">
-      <div><span>Товары · ${(view.originalInvoiceOrder ?? view).processedCount} позиций</span><b>${price(quote.goods)}</b></div>
+  const primaryInvoice = supplementInvoice ?? invoice;
+  const downloadPath = supplementInvoice?.filename ?? (quote && `invoice-${quote.variant}.pdf`);
+  const downloadName = supplementInvoice ? supplementInvoice.number + '.pdf' : invoice && `${invoice.number}-${quote.variant}.pdf`;
+  const totals = supplementInvoice ? `<div class="bill-lines">
+      <div><span>Тройник DN160/110</span><b>${qty(view.proposal)} × ${price(view.proposal.unitPriceKopecks)}</b></div>
+      <div><span>Доставка</span><span>Согласуется отдельно</span></div>
+    </div>
+    <div class="total bill-total"><span>К оплате</span> ${price(supplementInvoice.totalKopecks)}</div>`
+    : quote ? `<div class="bill-lines">
+      <div><span>Товары · ${processedCount} позиций</span><b>${price(quote.goods)}</b></div>
       <div><span>Доставка</span><b id="delivery-cost">${deliveryPrice(quote.method)}</b></div>
     </div>
     <div class="total bill-total"><span>${paid ? 'Оплачено' : 'Итого'}</span> ${price(quote.amount)}</div>` : '';
@@ -330,15 +345,19 @@ function overview() {
         quote ? `<button class="delivery" id="delivery" aria-haspopup="dialog">${deliveryInfo}
         <span class="change">Изменить ${icon('next')}</span></button>` : ''}</section>
     <section class="invoice" aria-label="Сумма и оплата">
-    ${invoice ? `<div class="invoice-title">Счёт № ${safe(invoice.number)} ${paid ?
+    ${invoice ? `<div class="invoice-title">Счёт № ${safe(primaryInvoice.number)} ${paid && !supplementInvoice ?
       `<span class="tag paid">${icon('check')}Оплачен</span>` : '<span class="tag">Не оплачен</span>'}</div>
       ${totals}
-      ${pending.length || view.proposal ? `<p>${note}</p>` : ''}
-      <a class="primary download" href="./invoice-${quote.variant}.pdf" download="${safe(invoice.number)}-${quote.variant}.pdf">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
+      ${pending.length ? `<p>${note}</p>` : ''}
+      <a class="primary download" href="./${safe(downloadPath)}" download="${safe(downloadName)}">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
       <div class="invoice-actions">
         <button id="print-invoice" aria-label="Распечатать счёт">${icon('print')}Распечатать</button>
         <button id="share-invoice" aria-label="Поделиться счётом">${icon('share')}Поделиться</button>
       </div>
+      ${supplementInvoice ? `<div class="settled-invoice">
+        <div>Оплачено за 9 позиций <b>${price(quote.amount)}</b></div>
+        <a id="paid-invoice" href="./invoice-${quote.variant}.pdf" download="${safe(invoice.number)}-${quote.variant}.pdf">${icon('download')}Счёт № ${safe(invoice.number)} · PDF</a>
+      </div>` : ''}
       <small>Учебный документ, не для оплаты</small>`
       : `<div class="invoice-title">Стоимость заявки</div>
         <div class="total">${amount}</div><p>Сумма появится после подбора товаров.</p>
@@ -349,7 +368,7 @@ function overview() {
   if (invoice) {
     $('share-invoice').onclick = shareInvoice;
     $('print-invoice').onclick = () => {
-      prepareInvoicePrint(view.originalInvoiceOrder ?? view, quote);
+      prepareInvoicePrint(view, quote);
       document.body.classList.add('print-invoice');
       try { window.print(); }
       catch { finishInvoicePrint(); $('live').textContent = 'Печать недоступна. Скачайте PDF счёта.'; }
@@ -383,7 +402,7 @@ function row(item) {
   return `<tr data-item="${item.id}" class="${matched?'':'waiting'}">
     <th scope="row"><button class="open-item" aria-haspopup="dialog">
       <span class="index">${item.id}</span>${picture(item)}<span class="requested"><small>Вы запросили</small>${name}</span></button></th>
-    <td class="offer">${matched ? `<small>Предложено</small>${safe(item.supplierName)}<span class="sku">Арт. ${safe(item.supplierSku)}${item.separateOffer ? ' · Отдельный счёт ожидается' : ''}</span>`
+    <td class="offer">${matched ? `<small>Предложено</small>${safe(item.supplierName)}<span class="sku">Арт. ${safe(item.supplierSku)}${item.separateOffer ? ' · Дополнительный счёт № ' + safe(view.supplementInvoice.number) : ''}</span>`
      : `<span class="wait">${icon('clock')}${view.stage==='received'?'Ожидает подбора':'Идёт подбор'}</span><span class="sku">${view.invoice?'Не входит в счёт':'Цена пока неизвестна'}</span>`}</td>
     <td class="qty"><small>Кол-во</small>${qty(item)}</td>
     ${matched ? `<td class="unit"><small>Цена за шт.</small>${price(item.unitPriceKopecks)}</td>
@@ -554,8 +573,9 @@ window.addEventListener('afterprint',()=>{
   printState=null;
   renderList(pageIndex);
 });
-function updateStageArrows() {
+function updateStageControls() {
   const index = stages.findIndex(([id]) => id === view?.stage);
+  if (index >= 0) $('stage-name').textContent = stages[index][1];
   for (const [button,step,label] of [
     [$('stage-prev'),-1,'Предыдущий этап'],
     [$('stage-next'),1,'Следующий этап'],
@@ -576,7 +596,7 @@ async function load(stage='partial',arrow) {
   const controls=fromMenu ? Array.from(dialog.querySelectorAll('[data-stage]')) : [];
   const selected=controls.find(btn=>btn.dataset.stage===stage);
   $('stage-error').textContent='';
-  updateStageArrows();
+  updateStageControls();
   if (arrow) $('demo').disabled=true;
   for (const btn of controls) btn.disabled=true;
   if (fromMenu) {
@@ -612,7 +632,7 @@ async function load(stage='partial',arrow) {
     $('retry').onclick=()=>load();
   } finally {
     loadingStage=false;
-    updateStageArrows();
+    updateStageControls();
     if (arrow) {
       $('demo').disabled=false;
       if (!dialog.open && document.activeElement===document.body) {

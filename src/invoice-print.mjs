@@ -32,14 +32,18 @@ function invoiceRow(item) {
 
 // Печатаем весь счёт из снимка, независимо от фильтров и страницы списка.
 export function prepareInvoicePrint(view, quote) {
-  const { invoice, payer, items, paymentStatus } = view;
-  const { method, goods, amount } = quote;
-  const matched = items.filter(item => item.status === 'matched');
-  const pending = items.filter(item => item.status === 'pending');
+  const { payer, items, supplementInvoice } = view;
+  const invoice = supplementInvoice ?? view.invoice;
+  const paymentStatus = supplementInvoice?.paymentStatus ?? view.paymentStatus;
+  const { method } = quote;
+  const goods = supplementInvoice?.totalKopecks ?? quote.goods;
+  const amount = supplementInvoice?.totalKopecks ?? quote.amount;
+  const matched = supplementInvoice ? [view.proposal] : items.filter(item => item.status === 'matched');
+  const pending = supplementInvoice ? [] : items.filter(item => item.status === 'pending');
   const labels = ['№', 'Товар поставщика', 'Кол-во', 'Цена, ₽', 'Сумма, ₽'];
   const deliveryTime = method.eta ? `Срок после отгрузки — ${method.eta}.` : 'Самовывоз бесплатно.';
   document.getElementById('invoice-print').replaceChildren(
-    block('bill-caption', `Заявка № ${view.number}`, node('b', 'Учебный документ / Не для оплаты')),
+    block('bill-caption', `${supplementInvoice ? 'Дополнительный счёт · ' : ''}Заявка № ${view.number}`, node('b', 'Учебный документ / Не для оплаты')),
     block('bill-title', node('h1', `Счёт № ${invoice.number}`), paymentStatus === 'paid' ? node('b','Оплачен') : 'Не оплачен'),
     block('bill-parties',
       node('div', node('small', 'Плательщик'), node('b', payer.name),
@@ -49,15 +53,16 @@ export function prepareInvoicePrint(view, quote) {
     node('table',
       node('thead', node('tr', ...labels.map(label => node('th', label)))),
       node('tbody', ...matched.map(invoiceRow))),
-    block('bill-cost', `Товары · ${matched.length} ${matched.length===4?'позиции':'позиций'}`, node('span', `${money(goods)} ₽`)),
-    block('bill-cost', node('div', node('b', `Доставка · ${method.name}`), node('small', deliveryTime)),
+    block('bill-cost', `Товары · ${matched.length} ${matched.length===1?'позиция':matched.length===4?'позиции':'позиций'}`, node('span', `${money(goods)} ₽`)),
+    supplementInvoice ? block('bill-cost','Доставка','Не включена, согласуется отдельно')
+      : block('bill-cost', node('div', node('b', `Доставка · ${method.name}`), node('small', deliveryTime)),
       node('span', `${money(method.feeKopecks)} ₽`)),
-    block('bill-total', paymentStatus === 'paid' ? 'Оплачено с доставкой' : 'Итого с доставкой', node('b', `${money(amount)} ₽`)),
+    block('bill-total', supplementInvoice ? 'К оплате' : paymentStatus === 'paid' ? 'Оплачено с доставкой' : 'Итого с доставкой', node('b', `${money(amount)} ₽`)),
     ...(pending.length > 1 ? [block('bill-pending',node('b',`Ещё ${pending.length} позиций в подборе`),
       node('p','Их цены и сроки отгрузки уточняются. В сумму счёта они не входят.'))] :
       pending.map(item => block('bill-pending', node('b', `Позиция № ${item.id} пока в подборе`),
         node('p', `${item.clientName}, ${quantity(item)} Цена и срок отгрузки уточняются. В сумму счёта не входит.`)))),
     node('small', 'Отдельное начисление НДС не предусмотрено.'),
-    block('bill-footer', node('b', `Учебный вариант · ${method.name}`), '1 / 1'),
+    block('bill-footer', node('b', supplementInvoice ? 'Девять ранее оплаченных позиций в этот счёт не входят.' : `Учебный вариант · ${method.name}`), '1 / 1'),
   );
 }

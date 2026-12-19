@@ -19,7 +19,13 @@ test('После подбора тройника оплаченный счёт �
   assert.equal(complete.proposal.lineTotalKopecks,200_000);
   assert.equal(complete.totalKopecks,13_378_600);
   assert.deepEqual(complete.shippingGroups.map(group=>group.itemIds),[[1,2,3,4,5,6,7,8,9],[10]]);
-  assert.match(invoiceDownloadLabel(complete),/оплаченный счёт на 9/);
+  assert.equal(invoiceDownloadLabel(complete),'Скачать дополнительный счёт на 1 позицию');
+  assert.equal(complete.supplementInvoice.number,'DEMO-853933-2');
+  assert.equal(complete.supplementInvoice.paymentStatus,'unpaid');
+  assert.equal(complete.supplementInvoice.filename,'invoice-supplement.pdf');
+  assert.equal(complete.supplementInvoice.totalKopecks,200_000);
+  assert.equal(complete.supplementInvoice.totalKopecks+original.totalKopecks,complete.totalKopecks);
+  assert.equal(complete.originalInvoiceOrder.supplementInvoice,undefined);
   for(const {id} of methods) {
     assert.deepEqual(checkoutQuote(complete,id),invoiceQuote(paidDemo(original),id));
     assert.equal(invoiceQuote(complete,id).goods,13_178_600);

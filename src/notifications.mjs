@@ -8,7 +8,9 @@ export function timeline(order) {
   if (order.originalInvoiceOrder) {
     const log = timeline(order.originalInvoiceOrder);
     log.push(['9 позиций готовы к отгрузке','Все товары из оплаченного счёта готовы. Согласуйте получение с менеджером.','done']);
-    log.push(['Подобрано 10 из 10','Тройник DN160/110 — 4 шт. по 500 ₽. Проверьте предложение на 2 000 ₽. Отдельный счёт пока не выставлен.','done']);
+    log.push(['Подобрано 10 из 10','Тройник DN160/110 — 4 шт. по 500 ₽. Отгрузка через 3–4 рабочих дня после оплаты.','done']);
+    log.push([`Выставлен дополнительный счёт № ${order.supplementInvoice.number}`,
+      'К оплате 2 000 ₽ за тройники. Доставка согласуется отдельно. Первые девять позиций уже оплачены.','done']);
     return log;
   }
   const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Проверьте реквизиты покупателя.`, 'done']];
@@ -33,6 +35,11 @@ export function timeline(order) {
   return log;
 }
 
+// Журнал строится по ходу обработки, в кабинете последнее событие идёт первым.
+export function recentNotifications(order) {
+  return timeline(order).reverse();
+}
+
 // При перемотке демо сохраняем прочтение оставшихся событий. Возврат на более
 // ранний этап не создаёт уведомления о том, что подобрано меньше товаров.
 export function notificationInbox() {
@@ -50,7 +57,7 @@ export function notificationInbox() {
       if (read.invoice !== order.invoice?.number) read.invoice = undefined;
       read.paid = read.paid && !!read.invoice && order.paymentStatus==='paid';
       return Number(previous.processedCount > read.count)
-        + (order.originalInvoiceOrder && !read.matched ? 2 : 0)
+        + (order.originalInvoiceOrder && !read.matched ? timeline(order).length - timeline(previous).length : 0)
         + Number(!!order.invoice && order.invoice.number !== read.invoice)
         + Number(!!order.invoice && order.paymentStatus==='paid' && !read.paid);
     }

@@ -83,7 +83,7 @@ header {border-bottom:1px solid var(--line)}
 .demo-panel {display:grid;grid-template-columns:42px minmax(0,1fr) 42px;column-gap:6px;width:344px;
   padding:7px 9px 9px;background:var(--pale);border:1px solid #d6d9de;border-radius:12px;text-align:center}
 #demo-note {grid-column:1/-1;margin:0 3px 5px;font-size:.76rem;color:#545860}
-#demo {width:100%;justify-content:center;padding-inline:6px}
+#demo {width:100%;justify-content:center;gap:4px;padding:4px 5px;font-size:.875rem;line-height:1.25;white-space:normal;text-wrap:balance}
 .stage-arrow {display:grid;place-items:center;background:white;border:1px solid #dddfe2;border-radius:8px;color:var(--deep)}
 .stage-arrow:enabled:is(:hover,:focus-visible) {background:var(--soft);border-color:var(--action)}
 .stage-arrow:disabled {background:transparent;color:#a3a6ad;cursor:default}
@@ -107,8 +107,6 @@ header {border-bottom:1px solid var(--line)}
 .customer {color:var(--muted);gap:5px;margin-top:6px;font-size:.93rem;min-height:23px}
 .customer svg {width:16px;height:16px}
 .demo {background:white;min-height:42px;border:1px solid #dddfe2;border-radius:8px;padding:8px 14px;font-size:.9rem;font-weight:500;white-space:pre}
-.demo [data-icon="switch"] {margin-right:9px}
-.demo [data-icon="down"] {margin-left:12px}
 .demo svg,.eta svg {width:18px;height:18px}
 .demo:hover,.eta:hover {border-color:#adadb3;background:var(--pale)}
 #loading {padding:80px 0;min-height:50vh}
@@ -124,19 +122,22 @@ header {border-bottom:1px solid var(--line)}
 .steps li {position:relative;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:.87rem;font-weight:500;white-space:nowrap}
 .steps li:last-child {justify-content:flex-end}
 .steps li:not(:last-child)::after {content:"";height:2px;flex:1;min-width:10px;background:var(--line);margin:0 14px 0 5px}
-.steps li.done::after {background:var(--red)}
+.steps li.done:not([aria-current])::after {background:var(--red)}
 .dot {width:23px;height:23px;border-radius:50%;border:2px solid #d5d7db;display:grid;place-items:center;flex-shrink:0}
 .dot svg {width:16px;height:16px;stroke-width:2.8}
 .steps .done,.steps .current {color:var(--text)}
-.steps .done .dot {color:white;background:var(--red);border-color:var(--red)}
-.steps .current {font-weight:650}
+.steps .done .dot {color:white;background:#168447;border-color:#168447}
+.steps [aria-current] {font-weight:650}
 .step-text {display:block;white-space:normal;line-height:1.3;text-wrap:balance}
 .steps li:last-child .step-text {max-width:17ch}
 .part-paid {display:flex;align-items:center;gap:5px;margin-top:4px;color:#13643a;font-size:.8rem;font-weight:550}
 .part-paid svg {border-radius:50%;color:white;background:#168447;width:16px;height:16px;stroke-width:3;padding:2px}
+.part-paid.balance-due {color:#b74b00}
+.part-paid.balance-due svg {background:#d65b00}
 .new-offer small {font-weight:400;margin-top:3px}
 .current .dot {border-color:var(--red)}
 .current .dot::before {content:"";width:11px;height:11px;background:var(--red);border-radius:50%}
+.steps li:nth-child(2).current .dot::before {background:#ffc400}
 .offer-card,.hint {background:var(--pale);border-radius:8px;min-height:78px}
 .offer-card {display:flex;gap:15px;width:100%;text-align:left;align-items:center;padding:8px 18px 8px 12px;font-size:.96rem;font-weight:550}
 .offer-card img {width:64px;height:64px}
@@ -189,6 +190,13 @@ button.delivery:hover b,button.delivery:hover {color:var(--deep)}
   flex:1;min-height:40px;border-radius:7px;font-weight:500;font-size:.85rem}
 .invoice-actions button:hover {background:var(--pale);color:var(--deep)}
 .invoice-actions svg {width:18px;height:18px}
+.settled-invoice {border-top:1px solid var(--line);padding-top:10px;font-size:.86rem;color:#13643a}
+.settled-invoice div {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.settled-invoice b {font-weight:600;white-space:nowrap}
+#paid-invoice {display:inline-flex;gap:6px;align-items:center;color:var(--deep);font-weight:550;min-height:36px}
+#paid-invoice:is(:hover,:focus-visible) {text-decoration:underline}
+#paid-invoice svg {width:17px;height:17px}
+.invoice:has(#paid-invoice) .invoice-title {flex-wrap:wrap}
 .invoice p,.invoice small {color:var(--muted);font-size:.83rem;line-height:1.45}
 .invoice small {text-align:center;font-size:.75rem}
 .primary.download {margin-top:4px;gap:9px;font-size:.94rem;text-align:center;line-height:1.3;text-wrap:balance;padding-inline:10px}
@@ -367,8 +375,6 @@ button:disabled {opacity:.62;cursor:wait}
 @media(min-width:951px) and (max-width:1079px) {
   .heading {gap:8px}
   .demo-panel {width:clamp(308px,44vw - 110px,344px)}
-  #demo [data-icon="switch"] {display:none}
-  #demo [data-icon="down"] {margin-left:6px}
 }
 @media(max-width:950px) {
   .delivery b {display:block;margin:2px 0 0}
@@ -424,8 +430,6 @@ button:disabled {opacity:.62;cursor:wait}
 }
 @media(min-width:736px) and (max-width:950px) {
   #demo {font-size:.8rem;padding-inline:3px}
-  #demo [data-icon="switch"] {display:none}
-  #demo [data-icon="down"] {margin-left:3px}
 }
 @media(min-width:736px) and (max-width:1080px) {
   .mast {display:grid;grid-template-columns:1fr repeat(3,auto);gap:12px 25px}
@@ -452,12 +456,10 @@ button:disabled {opacity:.62;cursor:wait}
   #demo-note {max-width:none;font-size:.72rem;margin-bottom:4px}
   #manager {padding:7px 9px;gap:5px;font-size:.81rem}
   #manager svg {width:18px;height:18px}
-  #demo {min-height:40px}
+  #demo {min-height:42px;font-size:.82rem}
   .heading h1 {font-size:min(1.37rem,5.55vw);letter-spacing:-.04em}
   #print svg {width:19px;height:19px}
   .demo {padding:8px 10px;font-size:.8rem;min-height:36px}
-  .demo [data-icon="switch"] {margin-right:6px}
-  .demo [data-icon="down"] {display:none}
   .customer {font-size:.82rem;margin-top:3px}
   #overview {grid-template-columns:1fr}
   .status-panel {padding:16px;gap:12px}
@@ -561,6 +563,7 @@ button:disabled {opacity:.62;cursor:wait}
   header,.demo,#filters,.eta,.steps,.download,.arrow,.terms,footer a,.customer svg,.offer-card svg,dialog,.sku,.open-item img {display:none!important}
   .invoice small {text-align:left;color:#111;font-size:9pt;font-weight:600}
   .invoice-actions,.change,.delivery svg {display:none!important}
+  #paid-invoice svg {display:none}
   .delay-note {display:none}
   .delivery,.bill-lines {min-height:0;padding-block:3px;font-size:9pt}
   .delivery b {display:inline;margin-left:4px}

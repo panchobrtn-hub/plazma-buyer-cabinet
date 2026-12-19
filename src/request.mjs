@@ -3,7 +3,8 @@ import { parseLines, textRows } from './import-lines.mjs';
 const $ = id => document.getElementById(id);
 const limit = 100;
 const blank = () => ({name:'',quantity:'',unit:'шт.'});
-const units = [['шт.','Штуки'],['м','Метры'],['кг','Килограммы']];
+const units = [['шт.','шт.'],['м','м.'],['кг','кг.']];
+const unitLabel = value => units.find(([unit]) => unit===value)?.[1] ?? value;
 const maxSize = 5 * 1024 * 1024;
 const photo = '<img src="./request-sample.jpg" alt="Рукописная заявка на муфту, трубу и тройник. Четвёртая строка размыта." width="900" height="600" draggable="false">';
 const sample = [
@@ -85,7 +86,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
   function start({parent = '',file} = {}) {
     const title = parent ? 'Добавить позиции' : 'Новая заявка';
     const intro = parent
-      ? 'Дополнение к заявке № ' + parent + '. Новые товары пока без цены. Текущий счёт и исходный список не изменятся.'
+      ? 'Дополнение к заявке № ' + parent + '. Текущий счёт и исходный список не изменятся. Перетащите свой список или нажмите «Выбрать файл» для примера с фото.'
       : 'Перетащите свой список или нажмите «Выбрать файл», чтобы попробовать на примере рукописной заявки.';
     const back = label => '<button type="button" class="history-back" id="import-back">' + icon('next') + label + '</button>';
     const exampleButtons = `<div class="request-examples"><small>Учебные примеры</small>
@@ -136,7 +137,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           const lines = await extract(files[0]);
           if (!dialog.open || !input.isConnected) return;
           if (lines) review(lines,'Сверьте строки с документом. ' + (lines.some(line=>!line.unit)
-            ? 'Там, где единица измерения не указана, выбраны штуки. Проверьте этот выбор.'
+            ? 'Для строк без единицы измерения выбрано «шт.». Проверьте этот выбор.'
             : 'При необходимости исправьте или добавьте позиции.'));
           else {
             $('import-error').textContent = 'В демо распознаются только документы с текстом.';
@@ -156,7 +157,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           }
         }
       };
-      $('choose-file').onclick = parent ? () => input.click() : sampleFolder;
+      $('choose-file').onclick = sampleFolder;
       input.onchange = () => upload(input.files);
       zone.ondragover = event => {event.preventDefault(); zone.classList.add('over');};
       zone.ondragleave = () => zone.classList.remove('over');
@@ -166,7 +167,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
         zone.classList.remove('over');
         upload(event.dataTransfer.files);
       };
-      $('manual-items').onclick = () => review([blank()],'По умолчанию выбраны штуки. Для каждого товара можно выбрать метры или килограммы.');
+      $('manual-items').onclick = () => review([blank()],'По умолчанию выбрано «шт.». Для каждой строки доступны также «м.» и «кг.».');
       $('complete-sample').onclick = () => review(parseLines(sample),'Учебный пример. Все поля распознаны. Проверьте список.');
       $('check-sample').onclick = () => {
         const lines = parseLines(sample);
@@ -244,7 +245,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           <div id="import-lines"></div>
           <button class="add-request" id="more-items" type="button">${icon('plus')}${fromPhoto ? 'Вписать позицию вручную' : 'Добавить строку'}</button>
           <div id="review-status" role="status"></div>
-          <small>${fromPhoto ? 'Учебная отправка. В заявку войдут только строки из списка. Продавец их не получит.' : 'Только в «Моих заказах» до обновления страницы. Продавцу ничего не отправляется.'}</small>
+          <small>${parent ? 'Дополнение сохранится отдельно. Состав заявки и суммы счетов не изменятся.' : fromPhoto ? 'Учебная отправка. В заявку войдут только строки из списка. Продавец их не получит.' : 'Только в «Моих заказах» до обновления страницы. Продавцу ничего не отправляется.'}</small>
           <button class="primary" id="create-request">${parent ? 'Сохранить дополнение' : fromPhoto ? 'Отправить заявку' : 'Создать заявку'}</button>
         </form></div>`);
       const container = $('import-lines');
@@ -316,18 +317,18 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
     const order = list.find(item => item.number === number);
     if (!order) return;
     show((order.parent ? 'Дополнение № ' : 'Заявка № ') + order.number,`<div id="created-request" class="request-view">
-      ${order.fromPhoto ? `<div class="sample-sent" role="status">${icon('check')}Заявка отправлена, ожидайте ответа</div>
+      ${order.fromPhoto && !order.parent ? `<div class="sample-sent" role="status">${icon('check')}Заявка отправлена, мы скоро вам ответим</div>
         <p>Учебная отправка. Заявка осталась в этом браузере. Продавец её не получит.</p>`
         : `<b>${order.parent ? 'К заявке № ' + order.parent : 'Учебная заявка создана'} · ${order.number}</b>
         <p>${order.parent ? 'Новые позиции не входят в исходный счёт.' : 'Цены и сроки появятся после подбора.'} Продавцу ничего не отправлено.</p>`}
-      <ol>${order.items.map(item=>`<li><span>${safe(item.clientName)}</span><b>${safe(item.quantity)} ${safe(item.unit)}</b></li>`).join('')}</ol>
+      <ol>${order.items.map(item=>`<li><span>${safe(item.clientName)}</span><b>${safe(item.quantity)} ${safe(unitLabel(item.unit))}</b></li>`).join('')}</ol>
       <small>Доступно до обновления страницы в разделе «Мои заказы».</small>
       <div class="created-actions">
-        ${order.parent ? '' : '<button class="primary" id="open-request" aria-haspopup="dialog">Перейти в заявку</button>'}
-        <button class="${order.parent ? 'primary' : 'demo'}" id="back-orders">Мои заказы</button>
+        ${order.parent ? '<button class="primary" id="back-orders">Мои заказы</button>'
+          : '<button class="primary" id="open-request" aria-haspopup="dialog">Перейти в заявку</button>'}
       </div></div>`);
-    $('back-orders').onclick = orders;
-    if (!order.parent) {
+    if (order.parent) $('back-orders').onclick = orders;
+    else {
       attachNotice('open-request','request-notice','close-notice','Заявка № ' + order.number,
         'В рабочей версии покупатель перейдет на страницу этой заявки');
     }

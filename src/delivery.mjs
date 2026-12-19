@@ -7,8 +7,8 @@ export const methods = [
 
 // Доставка не входит в счётчик товарных позиций.
 export function invoiceDownloadLabel(order) {
+  if (order.supplementInvoice) return 'Скачать дополнительный счёт на 1 позицию';
   if (!order.invoice) return '';
-  if (order.originalInvoiceOrder) return 'Скачать оплаченный счёт на 9 позиций';
   return order.processedCount < order.totalCount ? 'Скачать промежуточный счёт' : 'Скачать счёт';
 }
 
@@ -33,8 +33,10 @@ export function matchedDemo(snapshot) {
     shippingEta:'3-4 рабочих дня после оплаты', separateOffer:true};
   const ready = snapshot.items.filter(item=>item.status==='matched');
   const readyEta = 'Готово к отгрузке';
-  return {...originalInvoiceOrder, stage:'matched', originalInvoiceOrder, proposal,
-    processingNote:'Девять позиций готовы к отгрузке. На тройник ожидается отдельный счёт.',
+  const supplementInvoice = {number:'DEMO-853933-2',filename:'invoice-supplement.pdf',
+    isTraining:true,paymentStatus:'unpaid',totalKopecks:proposal.lineTotalKopecks};
+  return {...originalInvoiceOrder, stage:'matched', originalInvoiceOrder, proposal, supplementInvoice,
+    processingNote:'Девять позиций готовы к отгрузке. На тройник выставлен дополнительный счёт.',
     items:snapshot.items.map(item=>item.id===tee.id ? proposal : {...item,shippingEta:readyEta}),
     processedCount:snapshot.totalCount, totalKopecks:snapshot.totalKopecks+proposal.lineTotalKopecks,
     shippingGroups:[

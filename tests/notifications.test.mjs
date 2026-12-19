@@ -1,12 +1,27 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { timeline, channels, preference, notificationInbox } from '../src/notifications.mjs';
+import { timeline, recentNotifications, channels, preference, notificationInbox } from '../src/notifications.mjs';
 import { projectOrder } from '../src/order.mjs';
 import { issueSelection, paidDemo, matchedDemo } from '../src/delivery.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
-test('Журнал идёт от раннего события к последнему и не показывает будущие события', () => {
+test('Уведомления идут от новых к ранним, цвета и исходная история сохраняются',()=>{
+  const issued=projectOrder(order);
+  const stages=[projectOrder(order,'received'),issued,paidDemo(issued),matchedDemo(issued)];
+  const newest=['Заявка получена','Выставлен счёт № DEMO-853933','Счёт № DEMO-853933 оплачен',
+    'Выставлен дополнительный счёт № DEMO-853933-2'];
+  for(const [index,snapshot] of stages.entries()) {
+    const log=timeline(snapshot);
+    const visible=recentNotifications(snapshot);
+    assert.equal(visible[0][0],newest[index]);
+    assert.equal(visible.at(-1)[0],'Заявка получена');
+    assert.deepEqual(visible,[...log].reverse());
+    assert.deepEqual(timeline(snapshot),log);
+  }
+});
+
+test('История обработки идёт от раннего события к последнему и не показывает будущие события', () => {
   for (const [stage, count] of [['received',1],['selecting',2],['partial',3]]) {
     const view = projectOrder(order,stage);
     const log = timeline(view);
@@ -79,16 +94,17 @@ test('Новая цена и готовность к отгрузке добав
   const events=timeline(matched);
   assert.deepEqual(events.slice(0,4),timeline(paid));
   assert.deepEqual(events.slice(4).map(([title,,state])=>[title,state]),
-    [['9 позиций готовы к отгрузке','done'],['Подобрано 10 из 10','done']]);
+    [['9 позиций готовы к отгрузке','done'],['Подобрано 10 из 10','done'],
+      ['Выставлен дополнительный счёт № DEMO-853933-2','done']]);
   const inbox=notificationInbox();
   inbox.open(projectOrder(order,'received'));
-  assert.equal(inbox.unread(matched),5);
+  assert.equal(inbox.unread(matched),6);
   inbox.open(paid);
-  assert.equal(inbox.unread(matched),2);
+  assert.equal(inbox.unread(matched),3);
   inbox.open(matched);
   assert.equal(inbox.unread(matched),0);
   assert.equal(inbox.unread(paid),0);
-  assert.equal(inbox.unread(matched),2);
+  assert.equal(inbox.unread(matched),3);
 });
 
 test('В хранилище только код одного канала, отключение удаляет настройку', () => {
