@@ -78,7 +78,7 @@ header {border-bottom:1px solid var(--line)}
 /* Обработка и отдельно выставленный счёт */
 #overview {display:grid;grid-template-columns:minmax(0,1.88fr) minmax(365px,1fr);gap:24px}
 .status-panel,.invoice {display:flex;flex-direction:column;justify-content:space-between;min-width:0;border-radius:12px}
-.status-panel {border:1px solid var(--line);padding:25px 30px;gap:22px}
+.status-panel {border:1px solid var(--line);padding:22px 28px 15px;gap:14px}
 .status-panel h2 {font-size:1.5rem}
 .steps {list-style:none;display:grid;grid-template-columns:1fr 1.22fr max-content;padding:0}
 .next-action {margin-top:7px;font-size:.9rem;color:var(--muted)}
@@ -99,6 +99,26 @@ header {border-bottom:1px solid var(--line)}
 .pending b {display:block;color:var(--muted);font-weight:450;font-size:.82rem;margin-bottom:3px}
 .pending svg {margin-left:auto;color:#686868}
 .pending:hover {background:#f1f2f4;color:var(--deep)}
+.terms,.text-link {display:flex;align-items:center;text-align:left;gap:10px;font-size:.87rem;min-height:38px}
+.terms {width:100%;color:var(--muted)}
+.terms b {display:inline-flex;flex-wrap:wrap;column-gap:18px;color:var(--text);font-weight:550;margin-left:8px}
+.terms b span {white-space:nowrap}
+.terms b span+span::before {content:"·";margin-inline:-12px 8px}
+.terms svg:last-child {margin-left:auto;width:19px}
+.terms:hover,.terms:hover b,.text-link {color:var(--deep)}
+.text-link {font-weight:550;margin-top:10px}
+.updates {padding:0;margin:10px 0 20px;list-style:none}
+.updates li {position:relative;padding:10px 0 10px 21px;font-size:.9rem}
+.updates li::before {content:"";position:absolute;left:0;top:17px;background:#c9cbd1;width:8px;height:8px;border-radius:50%}
+.updates li:first-child::before {background:var(--red)}
+.updates b,.channel,.install-help summary {font-weight:600}
+.updates small {margin-top:3px}
+.channel {display:block;border-top:1px solid var(--line);padding-top:17px;font-size:.92rem}
+#channel {width:100%;min-height:46px;border-radius:8px;padding:9px 10px;margin:9px 0 5px;border:1px solid #bbbfc5;background:white}
+.sample {display:grid;gap:5px;margin:10px 0;background:var(--pale);padding:12px 14px;border-radius:8px;font-size:.88rem}
+.install-help {margin-top:14px;font-size:.87rem}
+.install-help summary {cursor:pointer;color:var(--deep)}
+.install-help p,.install-help button {margin-top:10px}
 .hint {padding:16px 20px;display:flex;align-items:center;color:#51535a}
 .invoice {border:1px solid #ececef;padding:20px 24px 16px;box-shadow:0 4px 20px rgb(20 25 35 / 8%);gap:7px}
 .invoice-title {font-weight:550;font-size:.94rem;gap:5px}
@@ -187,6 +207,16 @@ dl div {display:flex;justify-content:space-between;gap:12px;border-top:1px solid
 dt {color:var(--muted);flex-shrink:0}
 dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
 #content .note {margin-top:14px;font-size:.81rem;background:var(--pale);padding:14px;border-radius:8px}
+.estimate {margin-top:18px;border-block:1px solid var(--line);padding-block:14px}
+.estimate summary {cursor:pointer;font-weight:600;color:var(--deep)}
+.estimate p,.estimate form {margin-top:13px}
+.estimate label,.estimate output {display:block;font-size:.86rem}
+.estimate form div {display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}
+.estimate input {flex:1 0 130px;min-width:0;width:100%;padding:9px;border:1px solid #c9cbd1;border-radius:8px}
+.estimate button {padding:9px 12px;min-height:42px;font-size:.9rem;flex:1 0 auto}
+.estimate output:not(:empty) {margin-top:14px}
+.estimate b {display:block;margin-bottom:5px}
+button:disabled {opacity:.62;cursor:wait}
 
 @media(min-width:951px) and (max-width:1160px) {
   .mast {gap:22px}
@@ -203,10 +233,16 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
   .shipping,thead th:nth-child(6) {padding-left:13px}
   thead th:last-child {width:23px}
 }
+@media(max-width:1100px) {
+  .jump {display:none}
+}
 @media(max-width:950px) {
   .wrap {width:92%}
-  .mast {gap:16px;padding-block:15px}
-  .jump {display:none}
+  .mast {gap:13px;padding-block:15px}
+  .head-action {font-size:.74rem}
+  .terms b {display:grid;margin:2px 0 0}
+  .terms b span+span::before {display:none}
+  #query {padding-left:10px;font-size:.93rem}
   .heading {margin-top:22px}
   h1 {font-size:1.68rem}
   #overview {grid-template-columns:1fr 300px;gap:14px}
@@ -239,15 +275,19 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
   .unknown {grid-row:4}
   .sku {margin-top:2px}
 }
+@media(min-width:736px) and (max-width:860px) {
+  .mast {display:grid;grid-template-columns:1fr repeat(3,auto);gap:12px 25px}
+  #search {grid-row:2;grid-column:1/-1}
+}
 @media(max-width:735px) {
-  .mast {display:grid;grid-template-columns:1fr auto auto;padding-block:12px;gap:10px 17px}
-  .head-action {width:33px;min-height:36px}
+  .mast {display:grid;grid-template-columns:1fr repeat(3,auto);padding-block:10px;gap:8px clamp(2px,2vw,13px)}
+  .head-action {width:40px;min-height:42px}
   .head-action > :last-child {display:none}
   .brand {font-size:.86rem}
   .brand img {width:32px;height:32px}
   .brand small {font-size:.57rem}
   #search {grid-row:2;grid-column:1/-1}
-  #query {padding-left:12px}
+  #query {padding-left:12px;font-size:1rem}
   #search button {height:40px}
   .desktop {display:none}
   .heading {margin:20px 0 16px;align-items:flex-start;gap:5px}
@@ -257,7 +297,8 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
   .demo [data-icon="down"] {display:none}
   .customer {font-size:.82rem;margin-top:3px}
   #overview {grid-template-columns:1fr}
-  .status-panel {padding:17px;gap:15px}
+  .status-panel {padding:16px;gap:12px}
+  .terms {font-size:.8rem;min-height:42px}
   .steps {max-width:420px;width:100%;margin:auto}
   .steps li,.steps li:last-child {font-size:.73rem}
   .next-action {font-size:.82rem}
@@ -288,6 +329,9 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
   #filters #clear {font-size:.75rem}
 }
 @media(max-width:389px) {
+  .mast {gap:6px 2px}
+  .head-action {width:37px}
+  .terms {font-size:.75rem;gap:6px}
   .heading h1 {font-size:1.22rem}
   .heading .demo [data-icon] {display:none}
   .status-panel,.invoice {padding:14px}
@@ -310,7 +354,8 @@ dd {text-align:right;overflow-wrap:anywhere;font-weight:500}
   @page {size:A4 portrait;margin:12mm}
   :root {font-size:10pt}
   .wrap {width:100%}
-  header,.demo,#filters,.eta,.steps,.download,.arrow,.invoice small,footer a,.customer svg,.pending svg,dialog,.sku,.open-item img {display:none!important}
+  header,.demo,#filters,.eta,.steps,.download,.arrow,.terms,footer a,.customer svg,.pending svg,dialog,.sku,.open-item img {display:none!important}
+  .invoice small {text-align:left;color:#111;font-size:9pt;font-weight:600}
   .heading,#goods {margin:12px 0}
   #overview {display:grid;grid-template-columns:1fr 1fr}
   .status-panel,.invoice {padding:10px;box-shadow:none;gap:5px}

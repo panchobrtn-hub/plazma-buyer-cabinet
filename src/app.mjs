@@ -1,7 +1,18 @@
-import {projectOrder} from './order.mjs';
+import { channels, preference, timeline } from './notifications.mjs';
+
+const route = './api/orders/853933';
+const alerts = preference('853933');
+let installPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  installPrompt = e;
+  const button = document.getElementById('install');
+  if (button) button.hidden=false;
+});
 
 const $ = id => document.getElementById(id);
 const symbols = {
+  bell: 'M18 9a6 6 0 1 0-12 0c0 5-2 6-3 8h18c-1-2-3-3-3-8ZM10 20a2.5 2.5 0 0 0 4 0M12 2v1',
   list: 'M9 6h12M9 12h12M9 18h12M3 6h1M3 12h1M3 18h1',
   search: 'M18 10.7a7.3 7.3 0 1 1-14.6 0 7.3 7.3 0 0 1 14.6 0ZM16 16l5 5',
   user: 'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2',
@@ -30,7 +41,8 @@ const stages = [
   ['selecting', 'Подбор товаров', 'Подобраны 4 позиции, счёт ещё не выставлен'],
   ['partial', 'Счёт на 9 позиций', 'Исходная заявка · один товар ещё подбирают'],
 ];
-let order, view;
+let view;
+let loadingStage = false;
 let filter = 'all';
 let printState;
 const dialog = $('detail');
@@ -38,7 +50,8 @@ const dialog = $('detail');
 function show(title, html) {
   $('dialog-title').textContent = title;
   $('content').innerHTML = html;
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+  else $('close').focus();
   dialog.scrollTop = 0;
 }
 function pairs(data) {
@@ -49,6 +62,59 @@ function details() {
   show('Реквизиты покупателя', `<h3>${safe(p.name)}</h3>${pairs([
     ['ИНН',p.inn],['КПП',p.kpp],['Адрес',p.address],['Эл. почта',p.email]
   ])}<p class="note">${safe(p.note)}</p>`);
+}
+function notifications() {
+  const only = alerts.value === 'none';
+  const pending = view.invoice && view.processedCount < view.totalCount;
+  const installable = !window.matchMedia('(display-mode: standalone)').matches;
+  show('Уведомления', `<small>Заявка № ${safe(view.number)} · В кабинете</small>
+    <ol class="updates">${timeline(view).map(([title,body]) =>
+      `<li><b>${safe(title)}</b><small>${safe(body)}</small></li>`).join('')}</ol>
+    <label class="channel" for="channel">Куда ещё сообщать об изменениях?</label>
+    <select id="channel">${Array.from(channels, ([key,label]) =>
+      `<option value="${key}" ${alerts.value===key?'selected':''}>${label}</option>`).join('')}</select>
+    <small id="saved" role="status"></small>
+    <div class="sample"><small id="example-label"></small><span id="example-text"></span></div>
+    <small>Демо. Выбор действует в этом браузере. Сообщения за пределы кабинета не отправляются.</small>
+    ${installable ? `<details class="install-help">
+      <summary>Как установить кабинет на телефон?</summary>
+      <p>Если браузер поддерживает установку, откройте его меню и выберите «Установить приложение» или «На экран Домой». Для просмотра достаточно ссылки.</p>
+      <button class="demo" id="install" ${installPrompt?'':'hidden'}>Установить приложение</button>
+    </details>` : ''}`);
+  function preview(internal) {
+    $('example-label').textContent='Пример следующего сообщения · '+(internal?'В кабинете':channels.get(alerts.value));
+    $('example-text').textContent=internal
+      ? (pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
+      : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
+  }
+  preview(only);
+  $('channel').onchange=e=>{
+    const saved=alerts.choose(e.target.value);
+    preview(alerts.value==='none');
+    $('saved').textContent=saved ? (alerts.value==='none' ? 'Дополнительный канал отключён.' : 'Выбор сохранён.') : 'Выбор действует до перезагрузки страницы.';
+  };
+  if ($('install')) $('install').onclick=async e=>{
+    if (!installPrompt) return;
+    const action = installPrompt;
+    installPrompt=null;
+    e.currentTarget.hidden=true;
+    try { await action.prompt(); } catch { /* Остаётся инструкция по установке из меню. */ }
+  };
+}
+function shipping() {
+  show('Отгрузка после оплаты', `<p>Сроки указаны в рабочих днях. Дата доставки и возможность отгрузки по частям пока не подтверждены.</p>
+    ${view.shippingGroups.map((group,i) => `<button class="choice" data-group="${i}">
+      <span><b>${safe(term(group))}</b><small>Позиции № ${group.itemIds.join(', ')} · ${price(group.totalKopecks)}</small></span>
+      ${icon('next')}</button>`).join('')}
+    <p class="note">Выберите срок, чтобы увидеть эти позиции. Для остальных срок уточняется.</p>`);
+  $('content').querySelectorAll('[data-group]').forEach(btn=>btn.onclick=()=>{
+    dialog.close();
+    $('query').value='';
+    filter='all';
+    $('eta').value=btn.dataset.group;
+    renderList();
+    goToList();
+  });
 }
 function demo() {
   show('Этапы заявки', `<p>Выберите момент обработки учебной заявки. Данные поставщика при этом не меняются.</p>
@@ -64,12 +130,60 @@ function showItem(item) {
         ['Сумма',price(item.lineTotalKopecks)],['Отгрузка',item.shippingEta?.replace('-', '–') || 'Срок уточняется']])}`
       : `<h3>${view.stage === 'received' ? 'Ожидает подбора' : 'Подбираем товар'}</h3>
         <p>Когда поставщик подтвердит товар, здесь появятся цена и срок отгрузки. Сейчас эта позиция ${view.invoice ? 'не входит в счёт' : 'не учтена в сумме'}.</p>`}
+      ${!matched ? `<button id="item-alert" class="text-link">${icon('bell')}Настроить уведомления</button>` : ''}
+      ${!matched && view.invoice ? simulator() : ''}
       <p class="note">Изображение схематичное. Сверяйте размеры и характеристики по названию.</p>`);
+  if (!matched) $('item-alert').onclick=notifications;
 }
+
+function simulator() {
+  return `<details class="estimate">
+    <summary>Демо · Как изменится сумма?</summary>
+    <p>Допустим, поставщик сообщил цену. Проверьте расчёт для четырёх штук без изменения счёта.</p>
+    <form id="estimate">
+      <label for="amount">Примерная цена за штуку, руб.</label>
+      <div><input id="amount" inputmode="decimal" maxlength="13" required autocomplete="off" placeholder="Введите цену">
+      <button class="primary" type="submit">Рассчитать</button></div>
+      <output id="estimate-result" aria-live="polite"></output>
+    </form>
+  </details>`;
+}
+
+$('content').addEventListener('input',e=>{
+  if (e.target.id==='amount') $('estimate-result').replaceChildren();
+});
+$('content').addEventListener('submit',async e=>{
+  if (e.target.id!=='estimate') return;
+  e.preventDefault();
+  const output=$('estimate-result');
+  const field=$('amount');
+  const raw=field.value.trim();
+  const [rub,kopecks='']=raw.split(/[,.]/);
+  const unitPriceKopecks=Number(rub)*100+Number(kopecks.padEnd(2,'0'));
+  if (!/^\d{1,10}([,.]\d{1,2})?$/.test(raw) || unitPriceKopecks < 1) {
+    output.textContent='Укажите положительную цену в рублях с точностью до копейки.';
+    return;
+  }
+  const button=e.target.querySelector('button');
+  button.disabled=true;
+  output.textContent='Рассчитываем…';
+  try {
+    const res=await fetch(route+'/supplement',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({unitPriceKopecks}),signal:AbortSignal.timeout(10000)});
+    if (!res.ok) throw new Error('calculation');
+    const data=await res.json();
+    if (field.value.trim() !== raw) return;
+    output.innerHTML=`<b>Отдельно за 4 шт. — ${price(data.proposal.amount)}</b>
+      При согласии общая стоимость заявки составит ${price(data.combinedKopecks)}.
+      Первый счёт на ${price(data.original.amount)} останется без изменений.`;
+  } catch {
+    output.textContent='Сервер не ответил. Повторите расчёт.';
+  } finally { button.disabled=false; }
+});
 
 function progress() {
   const first = view.stage === 'received';
-  const labels = ['Получена', 'Подбор товаров', 'Предложение готово'];
+  const labels = ['Получена', 'Подбор товаров', 'Итоговое предложение'];
   const current = first ? 0 : 1;
   return `<ol class="steps" aria-label="Ход обработки">${labels.map((text,i) =>
     `<li class="${i < current ? 'done' : i === current ? 'current' : ''}" ${i===current?'aria-current="step"':''}>
@@ -88,24 +202,30 @@ function overview() {
         'Вы уже можете сравнить первые предложения. Уточняем цены и сроки ещё по шести позициям.'}</p>`;
   const amount = processedCount ? price(totalKopecks) : 'Цены уточняются';
   $('overview').innerHTML = `<section class="status-panel" aria-label="Обработка заявки">
-      <div><h2>${label}</h2>${invoice ? '<p class="next-action">Проверьте товары и реквизиты. По последней позиции пока ничего делать не нужно.</p>' : ''}</div>
-      ${progress()}${next}</section>
+      <div><h2>${label}</h2>${invoice ? '<p class="next-action">Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.</p>' : ''}</div>
+      ${progress()}${next}
+      ${processedCount ? `<button class="terms" id="terms" aria-haspopup="dialog">${icon('truck')}
+        <span>Отгрузка после оплаты <b>${view.shippingGroups.map(group=>
+          `<span>${group.count} поз. за ${safe(term(group).replace(' рабочих ', ' раб. '))}</span>`).join('')}</b></span>
+        ${icon('next')}</button>` : ''}</section>
     <section class="invoice" aria-label="Сумма и оплата">
     ${invoice ? `<div class="invoice-title">Счёт № ${safe(invoice.number)} <span class="tag">${view.paymentStatus==='paid'?'Оплачен':'Не оплачен'}</span></div>
       <div class="total">${amount} <span>за ${processedCount} позиций</span></div>
       <p>Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.</p>
-      <a class="primary download" href="./invoice-demo.pdf" download="DEMO-853933.pdf">${icon('download')}Скачать счёт <span>PDF</span></a>
+      <a class="primary download" href="${route}/invoice.pdf" download="DEMO-853933.pdf">${icon('download')}Скачать счёт <span>PDF</span></a>
       <small>Учебный документ, не для оплаты</small>`
       : `<div class="invoice-title">${first?'Стоимость заявки':'Предварительная сумма'}</div>
         <div class="total">${amount}</div><p>${first?'Сумма появится после подбора товаров.':'Учтены только 4 позиции. Сумма может измениться.'}</p>
         <div class="no-invoice">${icon('doc')}Счёт пока не выставлен</div>`}
     </section>`;
+  if ($('terms')) $('terms').onclick=shipping;
 }
 
-function state(stage) {
-  view = projectOrder(order,stage);
+function state(snapshot) {
+  view = snapshot;
   $('title').textContent = 'Заявка № ' + view.number;
   $('buyer-name').textContent = view.payer.name;
+  $('news').disabled=false;
   $('eta').replaceChildren(new Option('Все сроки отгрузки',''));
   view.shippingGroups.forEach((group,i) => $('eta').add(new Option(term(group),String(i))));
   $('eta').parentElement.hidden = !view.shippingGroups.length;
@@ -144,7 +264,7 @@ function renderList() {
   const rows = found.filter(item => filter==='all' || item.status===filter);
   const matched = found.filter(item => item.status==='matched').length;
   const active = document.activeElement?.dataset.filter;
-  $('filters').innerHTML = [['all','Все',found.length],['matched','Подобраны',matched],['pending','В подборе',found.length-matched]]
+  $('filters').innerHTML = [['all','Все',found.length],['matched','Подобраны',matched],['pending',view.stage==='received'?'Ожидают':'В подборе',found.length-matched]]
     .map(([id,title,count])=>`<button data-filter="${id}" aria-pressed="${id===filter}">${title} <span>${count}</span></button>`).join('')
     + (q || group || filter!=='all' ? '<button id="clear">Сбросить</button>' : '');
   if (active) $('filters').querySelector(`[data-filter="${active}"]`)?.focus({preventScroll:true});
@@ -171,6 +291,7 @@ $('eta').addEventListener('change',()=>{filter='all'; renderList();});
 $('print').onclick = ()=>window.print();
 $('payer').onclick = $('buyer').onclick = ()=>{if (view) details();};
 $('demo').onclick = demo;
+$('news').onclick = notifications;
 $('close').onclick = ()=>dialog.close();
 dialog.addEventListener('click',e=>{
   if(e.target!==dialog) return;
@@ -183,9 +304,7 @@ document.addEventListener('click',e=>{
   const key=target.dataset;
   if(key.item) showItem(view.items.find(i=>i.id===Number(key.item)));
   else if(key.stage) {
-    dialog.close();
-    state(key.stage);
-    $('live').textContent = $('overview').querySelector('h2').textContent;
+    load(key.stage);
   } else if(key.filter) {
     filter=key.filter;
     renderList();
@@ -205,17 +324,42 @@ window.addEventListener('afterprint',()=>{
   printState=null;
   renderList();
 });
-async function load() {
+async function load(stage='partial') {
+  if (loadingStage) return;
+  loadingStage=true;
+  const switching=Boolean(view);
+  const controls=Array.from(dialog.querySelectorAll('[data-stage]'));
+  const selected=controls.find(btn=>btn.dataset.stage===stage);
+  for (const btn of controls) btn.disabled=true;
+  if (switching) {
+    const notice=$('content').querySelector('p');
+    notice.setAttribute('role','status');
+    notice.textContent='Загружаем этап…';
+  }
   try {
-    const response=await fetch('./order.json');
+    const response=await fetch(route+'?stage='+stage,{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if (!response.ok) throw new Error('order');
-    order=await response.json();
-    state('partial');
+    const snapshot=await response.json();
+    if (snapshot.stage!==stage || snapshot.number!=='853933') throw new Error('stage');
+    if (switching && (!dialog.open || !controls[0]?.isConnected)) return;
+    state(snapshot);
+    if (switching) {
+      dialog.close();
+      $('live').textContent = $('overview').querySelector('h2').textContent;
+    }
     $('cabinet').hidden=false;
     $('loading').hidden=true;
   } catch {
+    if (switching) {
+      if (controls[0]?.isConnected) $('content').querySelector('p').textContent='Этап не загрузился. Выберите его ещё раз.';
+      return;
+    }
     $('loading').innerHTML='<p>Не удалось загрузить или проверить заявку.</p><button class="demo" id="retry">Повторить загрузку</button>';
-    $('retry').onclick=load;
+    $('retry').onclick=()=>load();
+  } finally {
+    loadingStage=false;
+    for (const btn of controls) btn.disabled=false;
+    if (dialog.open && selected?.isConnected && document.activeElement===document.body) selected.focus();
   }
 }
 load();

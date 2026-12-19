@@ -5,18 +5,19 @@ import { fileURLToPath } from 'node:url';
 import { projectOrder } from '../src/order.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const dist = join(root, 'dist');
+const dist = join(root, 'site');
 const sources = [
   'public/index.html', 'public/icon.svg', 'public/order.json', 'public/invoice-demo.pdf',
   ...Array.from({ length: 10 }, (_, i) => `public/items/${i + 1}.svg`),
   'public/fonts/inter-cyrillic-wght-normal.woff2', 'public/fonts/inter-latin-wght-normal.woff2',
-  'public/fonts/OFL.txt', 'src/app.mjs', 'src/order.mjs', 'src/style.css',
+  'public/fonts/OFL.txt', 'src/app.mjs', 'src/style.css', 'src/notifications.mjs', 'public/manifest.webmanifest',
 ];
 const types = {
   '.html': 'text/html; charset=utf-8',
   '.mjs': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.woff2': 'font/woff2',
   '.txt': 'text/plain; charset=utf-8',
@@ -40,6 +41,7 @@ function verify(name, bytes) {
 
   const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trim();
   if (!text || text.includes('\0')) invalid();
+  if (ext === '.webmanifest' && JSON.parse(text).start_url !== './') invalid();
   if (ext === '.json') {
     const order = projectOrder(JSON.parse(text));
     if (order.number !== '853933' || order.invoice.number !== 'DEMO-853933' ||
@@ -62,12 +64,12 @@ function checkDestination(files) {
     const dir = join(dist, folder);
     const entry = lstatSync(dir, { throwIfNoEntry: false });
     if (!entry) continue;
-    if (!entry.isDirectory()) throw new Error('Проверьте папку dist');
+    if (!entry.isDirectory()) throw new Error('Проверьте папку site');
     for (const item of readdirSync(dir, { withFileTypes: true })) {
       if (!folder && item.isDirectory() && ['items', 'fonts'].includes(item.name)) continue;
       const path = folder ? `${folder}/${item.name}` : item.name;
       if (!files.has(path) || !item.isFile() || lstatSync(join(dist, path)).nlink !== 1) {
-        throw new Error('В dist обнаружены посторонние файлы или ссылки. Сборка остановлена');
+        throw new Error('В site обнаружены посторонние файлы или ссылки. Сборка остановлена');
       }
     }
   }
@@ -80,13 +82,14 @@ export function build() {
     if (!lstatSync(path, { throwIfNoEntry: false })?.isFile()) throw new Error(`Отсутствует файл ${source}`);
     const body = readFileSync(path);
     verify(source, body);
+    if (source === 'public/order.json' || source === 'public/invoice-demo.pdf') continue;
     const name = source.slice(source.indexOf('/') + 1);
     files.set(name, { body, type: types[extname(name)] });
   }
   checkDestination(files);
   for (const dir of ['items', 'fonts']) mkdirSync(join(dist, dir), { recursive: true });
   for (const [name, { body }] of files) writeFileSync(join(dist, name), body);
-  console.log(`Сборка готова. В dist записано файлов — ${files.size}.`);
+  console.log(`Сборка готова. В site записано файлов — ${files.size}.`);
   return files;
 }
 

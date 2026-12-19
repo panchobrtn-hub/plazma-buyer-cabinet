@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { build } from './build.mjs';
+import api from '../backend/api.cjs';
 
 function readPort(args) {
   let value = process.env.PORT ?? '4173';
@@ -15,7 +16,11 @@ function readPort(args) {
 try {
   const port = readPort(process.argv.slice(2));
   const files = build();
+  const backend = api.mount();
   const server = createServer((req, res) => {
+    if (req.url.startsWith('/api/')) {
+      return backend.handleApi(req,res,new URL(req.url,'http://localhost'),{key:{id:'local-demo',open:true}});
+    }
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('Cache-Control', 'no-store');
     res.setHeader('Content-Type', 'text/plain; charset=utf-8');
