@@ -63,7 +63,7 @@ function topicReply(order, methodId, text) {
   return null;
 }
 
-export function chatTurn(order, methodId, question, awaitingChoice = false) {
+export function chatTurn(order, methodId, question, awaitingChoice = false, managerOffered = awaitingChoice) {
   const text = question.trim().toLowerCase().replaceAll('ё','е').replace(/[.!?…]+$/u,'').trim().replace(/\s+/g,' ');
   if (awaitingChoice && /^(да|да,? позовите|позовите)$/.test(text)) {
     return {answer: 'Демо. В рабочем кабинете менеджер увидит ваш вопрос по заявке № ' + order.number +
@@ -74,6 +74,12 @@ export function chatTurn(order, methodId, question, awaitingChoice = false) {
   }
   const answer = topicReply(order,methodId,text);
   if (answer) return {answer};
+  if (managerOffered) {
+    return {
+      supportNotice: true,
+      answer: 'Чат поддержки не входит в обязательную часть ТЗ. Для рабочей версии потребуется детально проработать ответы бота и подключение менеджера.'
+    };
+  }
   const waiting = order.items.filter(item => item.status === 'pending');
   const known = waiting.filter(item => item.pendingReason?.trim() || item.expectedReplyAt?.trim());
   const details = known.length
@@ -110,13 +116,20 @@ export function openChat({ order, methodId, show, icon, history }) {
     el.className = className;
     el.textContent = text;
     log.append(el);
+    return el;
   }
   function render() {
     log.replaceChildren();
     bubble('bot-reply', 'Здравствуйте! Я помогу проверить, что уже подобрано, что вошло в счёт и когда ждать отгрузку.');
-    for (const {question,answer} of history) {
+    for (const {question,answer,supportNotice} of history) {
       bubble('chat-question',question);
-      bubble('bot-reply',answer);
+      const reply = bubble('bot-reply',answer);
+      if (supportNotice) {
+        reply.classList.add('support-notice');
+        const heading = document.createElement('strong');
+        heading.textContent = 'Данный раздел детально не прорабатывался';
+        reply.prepend(heading);
+      }
     }
     const offered = Boolean(history.at(-1)?.offerManager);
     choices.hidden = !offered;
@@ -126,7 +139,8 @@ export function openChat({ order, methodId, show, icon, history }) {
   function ask(text) {
     const question = text.trim();
     if (!question) return;
-    const turn = chatTurn(order,methodId,question,history.at(-1)?.offerManager);
+    const managerOffered = history.some(item=>item.offerManager || item.supportNotice);
+    const turn = chatTurn(order,methodId,question,history.at(-1)?.offerManager,managerOffered);
     history.push({question,...turn});
     if (history.length > 12) history.shift();
     render();

@@ -7,6 +7,18 @@ import { projectOrder } from '../src/order.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json', import.meta.url)));
 
+test('После приглашения менеджера свободный вопрос открывает пояснение, готовые темы доступны', () => {
+  const view = projectOrder(order);
+  for (const pending of [true,false]) {
+    const next = chatTurn(view,'pickup','Можете уточнить у поставщика?',pending,true);
+    assert.ok(next.supportNotice);
+    assert.ok(!next.offerManager);
+    assert.match(next.answer,/обязательную часть ТЗ/);
+    assert.doesNotMatch(next.answer,/9 из 10|Позвать менеджера/);
+    assert.match(chatTurn(view,'pickup','Счёт и оплата',pending,true).answer,/DEMO-853933/);
+  }
+});
+
 test('Вопрос о сроке или незнакомая реплика дают выбор без повторной сводки', () => {
   for (const view of [projectOrder(order), projectOrder(order,'selecting'), paidDemo(projectOrder(order))]) {
     for (const question of ['Когда будет известен срок?', 'Когда будет известен срок отгрузки тройника?',

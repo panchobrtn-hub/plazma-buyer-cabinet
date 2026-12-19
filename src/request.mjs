@@ -68,6 +68,19 @@ async function extract(file) {
 // Данные файла остаются в этой вкладке. Для распознавания сканов в демо используются только примеры.
 export function createRequestImport({show,dialog,icon,safe,orders}) {
   const list = [];
+  function attachNotice(trigger, id, closeId, title, message) {
+    const notice = document.createElement('dialog');
+    notice.id = id;
+    notice.setAttribute('aria-labelledby',id + '-title');
+    notice.setAttribute('aria-describedby',id + '-text');
+    notice.innerHTML = `<div class="dialog-head"><h2 id="${id}-title">${safe(title)}</h2>
+      <button class="close-notice" id="${closeId}" aria-label="Закрыть уведомление">${icon('close')}</button></div>
+      <p id="${id}-text">${safe(message)}</p>`;
+    $('content').append(notice);
+    $(trigger).onclick = () => notice.showModal();
+    $(closeId).onclick = () => notice.close();
+  }
+
   function start({parent = '',file} = {}) {
     const title = parent ? 'Добавить позиции' : 'Новая заявка';
     const intro = parent
@@ -83,7 +96,10 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
         <div id="drop-zone">
           ${icon('upload')}<b>Перетащите файл сюда</b>
           <small>Excel (.xlsx), PDF, CSV, TXT · До 5 МБ и 100 позиций</small>
-          <button class="primary" id="choose-file">Выбрать файл</button>
+          <div class="file-actions">
+            <button class="primary" id="choose-file">Выбрать файл</button>
+            ${parent ? '<span>Или</span><button class="primary" id="buy-on-site" aria-haspopup="dialog">Купить на сайте</button>' : ''}
+          </div>
           <input hidden type="file" id="import-file" accept=".xlsx,.pdf,.csv,.txt,.tsv,.png,.jpg,.jpeg,.webp,.tif,.tiff,.heic,.bmp">
         </div>
         <small>Читаем первый лист Excel или до 10 страниц PDF с текстом. Для фото и сканов доступен пример проверки. Цены не переносим. Файл остаётся в браузере.</small>
@@ -94,6 +110,10 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
         </div>
         <button class="add-request" id="manual-items">${icon('plus')}Ввести вручную</button>
         ${exampleButtons}</div>`);
+      if (parent) {
+        attachNotice('buy-on-site','shop-notice','close-shop-notice','Купить на сайте',
+          'В рабочей версии покупатель перейдет в каталог магазина и сможет добавить выбранные товары в эту заявку.');
+      }
       const input = $('import-file');
       const zone = $('drop-zone');
       const upload = async files => {
@@ -105,6 +125,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           return;
         }
         input.disabled = $('choose-file').disabled = true;
+        if (parent) $('buy-on-site').disabled = true;
         $('import-progress').textContent = 'Проверяем документ…';
         try {
           const lines = await extract(files[0]);
@@ -125,6 +146,7 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
           if (input.isConnected) {
             input.value = '';
             input.disabled = $('choose-file').disabled = false;
+            if (parent) $('buy-on-site').disabled = false;
             $('import-progress').textContent = '';
           }
         }
@@ -235,17 +257,11 @@ export function createRequestImport({show,dialog,icon,safe,orders}) {
       <div class="created-actions">
         ${order.parent ? '' : '<button class="primary" id="open-request" aria-haspopup="dialog">Перейти в заявку</button>'}
         <button class="${order.parent ? 'primary' : 'demo'}" id="back-orders">Мои заказы</button>
-      </div></div>
-      ${order.parent ? '' : `<dialog id="request-notice" aria-labelledby="request-notice-title" aria-describedby="request-notice-text">
-        <div class="dialog-head"><h2 id="request-notice-title">Заявка № ${order.number}</h2>
-          <button id="close-notice" aria-label="Закрыть уведомление">${icon('close')}</button></div>
-        <p id="request-notice-text">В рабочей версии покупатель перейдет на страницу этой заявки</p>
-      </dialog>`}`);
+      </div></div>`);
     $('back-orders').onclick = orders;
     if (!order.parent) {
-      const notice = $('request-notice');
-      $('open-request').onclick = () => notice.showModal();
-      $('close-notice').onclick = () => notice.close();
+      attachNotice('open-request','request-notice','close-notice','Заявка № ' + order.number,
+        'В рабочей версии покупатель перейдет на страницу этой заявки');
     }
   }
 
