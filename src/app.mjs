@@ -1,7 +1,7 @@
 import { channels, preference, recentNotifications, notificationInbox } from './notifications.mjs';
 import { paginate, pageNumbers } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
-import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo, matchedDemo, settledDemo } from './delivery.mjs';
+import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, positionLabel, paidDemo, matchedDemo, settledDemo } from './delivery.mjs';
 import { prepareInvoicePrint } from './invoice-print.mjs';
 import { createOrderHistory } from './history.mjs';
 import { openChat } from './chat.mjs';
@@ -225,7 +225,7 @@ function showItem(item) {
       : `<h3>${view.stage === 'received' ? 'Ожидает подбора' : 'Подбираем товар'}</h3>
         <p>Когда поставщик подтвердит товар, здесь появятся цена и срок отгрузки. Сейчас эта позиция ${view.invoice ? 'не входит в счёт' : 'не учтена в сумме'}.</p>`}
       ${!matched ? `<button id="item-alert" class="text-link">${icon('bell')}Настроить уведомления</button>` : ''}
-      ${item.separateOffer ? `<p class="note">Дополнительный счёт № ${safe(view.supplementInvoice.number)} ${view.supplementInvoice.paymentStatus==='paid' ? 'оплачен. Доставка в него не входит.' : 'выставлен только за тройники. Доставка согласуется отдельно.'} Учебный документ, не для оплаты.</p>` : ''}
+      ${item.separateOffer ? `<p class="note">Дополнительный счёт № ${safe(view.supplementInvoice.number)} ${view.supplementInvoice.paymentStatus==='paid' ? 'оплачен. Доставка учтена, доплаты нет.' : 'выставлен только за тройники. Доставка согласуется отдельно.'} Учебный документ, не для оплаты.</p>` : ''}
       ${!matched && view.invoice && view.processedCount===9 ? simulator() : ''}
       <p class="note">Изображение схематичное. Сверяйте размеры и характеристики по названию.</p>`);
   if (!matched) $('item-alert').onclick=notifications;
@@ -315,8 +315,9 @@ function settledOverview() {
   const completed = view.stage === 'completed';
   const quote = checkoutQuote(view,delivery.id);
   const extra = view.supplementInvoice;
+  const extraLabel = positionLabel(view.items.filter(item=>item.separateOffer).length);
   const receipt = (id,label,number,file,amount) => `<div class="settled-invoice">
-    <div>${label}<b>${price(amount)}</b></div>
+    <div><span>${safe(label)}</span><b>${price(amount)}</b></div>
     <a id="${id}" class="receipt download" href="./${safe(file)}" download="${safe(file)}">${icon('download')}Счёт № ${safe(number)} · PDF</a>
   </div>`;
   $('overview').innerHTML = `<section class="status-panel" aria-label="Обработка заявки">
@@ -326,13 +327,13 @@ function settledOverview() {
     ${progress()}
     <div class="terms">${icon('box')}<span>Все 10 позиций без доставки <b>${price(view.totalKopecks)}</b></span></div>
     <div class="delivery" id="delivery">${icon('truck')}<span>Получение 9 позиций <b>${safe(quote.method.name)}</b>
-      <span class="arrival">Доставка тройников в счета не входит</span></span></div>
+      <span class="arrival">Доставка по второму счёту без доплаты</span></span></div>
   </section>
   <section class="invoice" aria-label="Оплаченные счета">
     <div class="invoice-title">Оба счёта <span class="tag paid">${icon('check')}Оплачены</span></div>
     <div class="total bill-total"><span>Оплачено</span> ${price(quote.amount+extra.totalKopecks)}</div>
     ${receipt('paid-invoice',quote.method.feeKopecks ? '9 позиций и доставка' : '9 позиций',view.invoice.number,'invoice-'+quote.variant+'.pdf',quote.amount)}
-    ${receipt('paid-supplement','1 позиция · 4 тройника',extra.number,extra.filename,extra.totalKopecks)}
+    ${receipt('paid-supplement',extraLabel+' (доставка учтена)',extra.number,extra.filename,extra.totalKopecks)}
     <small>Учебные документы, не для оплаты</small>
   </section>`;
 }

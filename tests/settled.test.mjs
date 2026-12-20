@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { projectOrder } from '../src/order.mjs';
-import { matchedDemo,settledDemo,checkoutQuote } from '../src/delivery.mjs';
+import { matchedDemo,settledDemo,checkoutQuote,positionLabel } from '../src/delivery.mjs';
 import { timeline,notificationInbox } from '../src/notifications.mjs';
 import { matchingPositions,matchesOrder } from '../src/history.mjs';
 import { historyOrders } from '../src/history-data.mjs';
@@ -12,6 +12,12 @@ const source = projectOrder(JSON.parse(readFileSync(new URL('../public/order.jso
 const matched = matchedDemo(source);
 const paid = settledDemo(source,'settled');
 const received = settledDemo(source,'completed');
+
+test('В оплатах подпись зависит от числа позиций, без перечисления товаров',()=>{
+  assert.deepEqual([1,2,3,5,11,21].map(positionLabel),
+    ['Одна позиция','2 позиции','3 позиции','5 позиций','11 позиций','21 позиция']);
+  assert.equal(positionLabel(paid.items.filter(i=>i.separateOffer).length),'Одна позиция');
+});
 
 test('Поиск 3,2 находит по одной строке в двух заказах с разными суммами',()=>{
   const results = [source,...historyOrders].flatMap(order=>
@@ -36,6 +42,8 @@ test('Оплаченный дополнительный счёт не меняе
       assert.equal(checkoutQuote(stage,id).amount+stage.supplementInvoice.totalKopecks,expected);
       const reply=orderReply(stage,id,'Счёт и оплата');
       assert.ok(reply.includes((expected/100).toLocaleString('ru-RU')));
+      assert.match(reply,/Доставка учтена, доплаты нет/);
+      assert.match(orderReply(stage,id,'Доставка'),/учтена без доплаты/);
       assert.doesNotMatch(reply,/не оплачен|к оплате/i);
     }
   }

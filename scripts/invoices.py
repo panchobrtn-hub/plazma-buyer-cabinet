@@ -206,7 +206,7 @@ def render(order, quote):
     text(LEFT + 8, y + 24, f"Товары · {count} {noun}", 11)
     text(total, y + 24, money(quote["goods"]) + " ₽", 11, right=True)
     if previous:
-        delivery_note = "Доставка не входит в этот счёт." if paid else "Доставка не включена в счёт и согласовывается отдельно."
+        delivery_note = "Доставка учтена, доплаты нет." if paid else "Доставка не включена в счёт и согласовывается отдельно."
         text(LEFT + 8, y + 49, delivery_note, 10, fill=SECONDARY)
         total_label = "Оплачено" if paid else "К оплате"
     else:

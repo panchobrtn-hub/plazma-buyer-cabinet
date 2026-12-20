@@ -5,6 +5,13 @@ export const methods = [
   { id: 'express', name: 'Экспресс по Москве и области', feeKopecks: 120_000, eta: '2–3 часа' },
 ];
 
+// В строке оплаты считаем позиции, а не количество единиц каждого товара.
+export function positionLabel(count) {
+  if (count === 1) return 'Одна позиция';
+  const form = new Intl.PluralRules('ru-RU').select(count);
+  return count + ' ' + (form === 'one' ? 'позиция' : form === 'few' ? 'позиции' : 'позиций');
+}
+
 // Доставка не входит в счётчик товарных позиций.
 export function invoiceDownloadLabel(order) {
   if (order.supplementInvoice?.paymentStatus === 'paid') return 'Оплаченный дополнительный счёт';

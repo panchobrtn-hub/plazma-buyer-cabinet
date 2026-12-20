@@ -14,7 +14,7 @@ function reason(item) {
 
 function supplementSummary({proposal:item,supplementInvoice:invoice}) {
   if (invoice.paymentStatus==='paid') {
-    return `Дополнительный счёт № ${invoice.number} за 4 тройника на ${money(invoice.totalKopecks)} оплачен. Доставка тройников в счёт не входит.`;
+    return `Дополнительный счёт № ${invoice.number} на ${money(invoice.totalKopecks)} оплачен. Доставка учтена, доплаты нет.`;
   }
   return `Позиция № ${item.id} — ${item.clientName}, ${item.quantity} ${item.unit} × ${money(item.unitPriceKopecks)} = ${money(item.lineTotalKopecks)}. ` +
     `Дополнительный счёт № ${invoice.number} не оплачен. К оплате ${money(invoice.totalKopecks)}. ${separateDelivery}`;
@@ -69,7 +69,7 @@ function topicReply(order, methodId, text) {
     if (!quote) return 'Способ доставки можно выбрать, когда появятся подобранные товары.';
     const { method } = quote;
     if (order.supplementInvoice?.paymentStatus==='paid') {
-      return readyForShipment(order) + ' Способ получения первых 9 позиций — ' + method.name + '. Доставка тройников в счета не входит.';
+      return readyForShipment(order) + ' Способ получения первых 9 позиций — ' + method.name + '. Доставка по второму счёту учтена без доплаты.';
     }
     const pickup = extra ? 'Товары готовы к самовывозу. Согласуйте получение с менеджером.'
       : 'Забрать товары можно после уведомления о готовности.';
