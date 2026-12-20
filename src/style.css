@@ -21,7 +21,7 @@
   --line:#e5e6e9;
   --pale:#f7f8fa;
   --notice-yellow:#ffeb91;
-  --warn:var(--notice-yellow);
+  --warn:#47494e;
   font:16px/1.45 Inter,Arial,sans-serif;
   color:var(--text);
   background:#fff;
@@ -128,6 +128,7 @@ header {border-bottom:1px solid var(--line)}
 .steps .done .dot {color:white;background:#168447;border-color:#168447}
 .steps [aria-current] {font-weight:650}
 .step-text,.step-note {text-wrap:balance}
+.step-text {white-space:pre-line;text-align:center}
 .step-note {margin-top:-3px;padding-inline:3px;color:var(--muted);font-size:.92em;font-weight:550}
 .done .step-note,.ready .step-note {color:#13643a}
 .balance-due .step-note {color:var(--deep)}
@@ -244,7 +245,9 @@ tbody th {padding-left:10px}
 .open-item {display:flex;width:100%;align-items:center;gap:12px;text-align:left;font-weight:550;font-size:.93rem;line-height:1.42}
 .open-item img {flex:none}
 .open-item:focus-visible {outline-offset:1px}
-.index {color:var(--muted);width:19px;flex:none;text-align:center;font-size:.79rem;font-weight:400}
+.item-meta {display:contents}
+.mobile-no {display:none}
+.index {color:var(--muted);width:19px;flex:none;text-align:center;font-size:.79rem;font-weight:400;font-variant-numeric:tabular-nums}
 .offer {color:#47494e}
 .sku {display:block;font-size:.77rem;margin-top:4px;color:var(--muted)}
 .cost,.unit,.qty {font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -316,12 +319,6 @@ dialog:has(#chat-log) .dialog-head {margin-bottom:0}
 .developer-comment,#chat-log .support-notice {padding:16px;border:1px solid #efc583;background:#fff8eb;color:#66440c;border-radius:12px}
 .request-view .developer-comment {margin-top:13px;font-size:.88rem}
 .developer-label {display:block;font-size:.82rem;color:var(--warn);font-weight:650;margin-bottom:6px}
-.wait,.delay-note,.developer-label,#import-error:not(:empty),#review-status.missing {
-  -webkit-text-stroke:1.6px #514a32;paint-order:stroke fill;
-}
-@media (forced-colors:active),print {
-  .wait,.delay-note,.developer-label,#import-error:not(:empty),#review-status.missing {-webkit-text-stroke:0;color:CanvasText}
-}
 #chat-log .support-notice {width:100%;max-width:100%}
 .support-notice strong {display:block;margin-bottom:7px;font-size:1.08rem;line-height:1.3;color:#432b09}
 #chat-log .chat-question {align-self:flex-end;background:var(--soft);border-bottom-right-radius:3px}
@@ -412,14 +409,19 @@ button:disabled {opacity:.62;cursor:wait}
   .subtotal strong {margin-left:auto}
   .pager {gap:12px}
   table,tbody {display:block}
-  thead,.arrow,.index {display:none}
+  thead,.arrow {display:none}
   tbody {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
   tbody tr {display:grid;grid-template-columns:23% 39% 38%;align-content:start;align-items:start;border:1px solid var(--line);border-radius:10px;padding:15px 16px;gap:12px 0}
   tbody td,tbody th {padding:0;border:0;text-align:left;font-size:.9rem}
   tbody th,.offer,.shipping,.unknown {grid-column:1/-1}
   table small {display:block;font-size:.74rem;font-weight:400;line-height:1.5;margin-bottom:3px}
-  .open-item {font-size:.94rem;align-items:center;gap:10px}
-  .open-item img {width:56px;height:56px}
+  .open-item {display:grid;grid-template-columns:56px minmax(0,1fr);gap:3px 10px;font-size:.94rem}
+  .open-item img {width:56px;height:56px;grid-area:1/1/3/2;align-self:center}
+  .item-meta {display:flex;align-items:center;gap:8px;grid-area:1/2;align-self:end}
+  .item-meta small {margin:0}
+  .mobile-no {display:inline}
+  .index {width:auto;font-size:.8rem;font-weight:650;color:var(--text);white-space:nowrap}
+  .requested {grid-area:2/2;align-self:start}
   .cost,.unit,.qty {text-align:left;font-size:.9rem}
   .offer {border-block:1px solid var(--line);padding:12px 0}
   .shipping,.unknown {max-width:none;display:flex;justify-content:space-between;align-items:center;gap:8px;background:var(--pale);border-radius:5px;padding:9px 10px;font-size:.82rem}
@@ -427,7 +429,7 @@ button:disabled {opacity:.62;cursor:wait}
   .unknown {grid-row:4;display:block;text-align:left}
   .unknown:has(.delay-note) {background:#fff}
   .delay-anchor {margin-inline:0}
-  .delay-note {text-wrap:pretty}
+  .delay-note {font-size:.84rem;font-weight:400;text-wrap:pretty}
   .sku {margin-top:2px}
 }
 @media(min-width:736px) and (max-width:950px) {
@@ -588,7 +590,9 @@ button:disabled {opacity:.62;cursor:wait}
   tbody tr {display:table-row;break-inside:avoid}
   tbody th,tbody td,.shipping,.unknown {display:table-cell;border-bottom:1px solid #ddd}
   th,td,.shipping,thead th:nth-child(6),.open-item,.qty,.cost,.unit,.unknown {font-size:8pt;padding:4px;white-space:normal}
-  .open-item {padding:0}
+  .open-item {display:flex;padding:0}
+  .item-meta {display:contents}
+  .mobile-no {display:none}
   .cost,.unit {text-align:right}
   table small,thead th:last-child {display:none}
   footer,.subtotal {padding:0;margin-top:15px}

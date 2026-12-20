@@ -279,10 +279,11 @@ function progress() {
   const matched = view.processedCount === view.totalCount;
   const balanceDue = view.supplementInvoice?.paymentStatus === 'unpaid';
   const firstPaid = view.paymentStatus === 'paid';
-  const payment = balanceDue ? 'Часть товаров не оплачена' : firstPaid ? 'Часть товаров оплачена' : '';
+  const payment = balanceDue ? 'Часть товаров не оплачена' : firstPaid ? 'Частично оплачено' : '';
   const steps = [
-    {text:'Получено', done:true, current:first},
-    {text:'Подбор товаров', done:matched, current:!first && !matched},
+    {text:'Заявка принята', done:true, current:first},
+    {text:matched ? 'Товары подобраны' : first ? 'Подбор товаров' : 'Идет\nподбор товаров',
+      done:matched, current:!first && !matched},
     {text:'Оплата', done:firstPaid && !balanceDue, current:balanceDue, due:balanceDue,
       warn:firstPaid && !matched, note:payment},
     {text:'Отгрузка', ready:!!view.proposal, note:view.proposal ? 'Часть товаров готова к отгрузке' : ''}
@@ -327,7 +328,7 @@ function overview() {
   const deliveryInfo = quote ? `${icon('truck')}<span>${supplementInvoice ? 'Получение 9 позиций' : 'Способ доставки'} <b>${quote.method.name}</b>${quote.method.eta ?
     `<span class="arrival">${quote.method.eta} после отгрузки</span>` : ''}</span>` : '';
   const action = supplementInvoice ? '9 оплаченных позиций готовы к отгрузке. Скачайте дополнительный счёт на тройники.' :
-    paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена тройника.' :
+    paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена остальных позиций.' :
     'Сверьте товары и реквизиты. По тройнику дождитесь цены и срока отгрузки.';
   const note = paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
     'Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.';
@@ -415,7 +416,8 @@ function row(item) {
   const name = safe(item.clientName);
   return `<tr data-item="${item.id}" class="${matched?'':'waiting'}">
     <th scope="row"><button class="open-item" aria-haspopup="dialog">
-      <span class="index">${item.id}</span>${picture(item)}<span class="requested"><small>Вы запросили</small>${name}</span></button></th>
+      <span class="item-meta"><span class="index"><span class="mobile-no">№ </span>${item.id}</span><small>Вы запросили</small></span>
+      ${picture(item)}<span class="requested">${name}</span></button></th>
     <td class="offer">${matched ? `<small>Предложено</small>${safe(item.supplierName)}<span class="sku">Арт. ${safe(item.supplierSku)}${item.separateOffer ? ' · Дополнительный счёт № ' + safe(view.supplementInvoice.number) : ''}</span>`
      : `<span class="wait">${icon('clock')}${view.stage==='received'?'Ожидает подбора':'Идёт подбор'}</span><span class="sku">${view.invoice?'Не входит в счёт':'Цена пока неизвестна'}</span>`}</td>
     <td class="qty"><small>Кол-во</small>${qty(item)}</td>
