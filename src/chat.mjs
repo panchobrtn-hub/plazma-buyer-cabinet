@@ -109,9 +109,16 @@ function topicReply(order, methodId, text) {
   return null;
 }
 
+function supportNotice() {
+  return {
+    supportNotice: true,
+    answer: 'Чат поддержки не входит в обязательную часть ТЗ. Для рабочей версии потребуется детально проработать ответы бота и подключение менеджера.'
+  };
+}
+
 export function chatTurn(order, methodId, question, awaitingChoice = false, managerOffered = awaitingChoice) {
   const text = question.trim().toLowerCase().replaceAll('ё','е').replace(/[.!?…]+$/u,'').trim().replace(/\s+/g,' ');
-  if (awaitingChoice && /^(да|да,? позовите|позовите)$/.test(text)) {
+  if (text === 'позвать менеджера' || (awaitingChoice && /^(да|да,? позовите|позовите)$/.test(text))) {
     return {answer: 'Демо. В рабочем кабинете менеджер увидит ваш вопрос по заявке № ' + order.number +
       ' и сможет ответить здесь. Запрос не отправлен.'};
   }
@@ -120,12 +127,7 @@ export function chatTurn(order, methodId, question, awaitingChoice = false, mana
   }
   const answer = topicReply(order,methodId,text);
   if (answer) return {answer};
-  if (managerOffered) {
-    return {
-      supportNotice: true,
-      answer: 'Чат поддержки не входит в обязательную часть ТЗ. Для рабочей версии потребуется детально проработать ответы бота и подключение менеджера.'
-    };
-  }
+  if (managerOffered) return supportNotice();
   const waiting = order.items.filter(item => item.status === 'pending');
   const known = waiting.filter(item => item.pendingReason?.trim() || item.expectedReplyAt?.trim());
   const details = known.length
@@ -146,7 +148,8 @@ export function openChat({ order, methodId, show, icon, history }) {
       <button type="button" id="wait-manager">Нет, подожду</button>
     </div>
     <div class="chat-topics">${['Какой статус заявки?', 'Счёт и оплата', 'Отгрузка', 'Доставка'].map(topic =>
-      '<button type="button">' + topic + '</button>').join('')}</div>
+      '<button type="button" data-topic>' + topic + '</button>').join('')}
+      <button type="button" id="call-manager">Позвать менеджера</button></div>
     <form id="chat-form">
       <input id="manager-message" aria-label="Сообщение боту" maxlength="500" autocomplete="off" placeholder="Напишите вопрос">
       <button class="primary" id="send-message" aria-label="Отправить сообщение" title="Отправить">${icon('send')}</button>
@@ -185,12 +188,14 @@ export function openChat({ order, methodId, show, icon, history }) {
     topics.hidden = offered;
     log.scrollTop = log.scrollHeight;
   }
-  function ask(text) {
+  function ask(text, topic = false) {
     const question = text.trim();
     if (!question) return;
-    const managerOffered = history.some(item=>item.offerManager || item.supportNotice);
-    const turn = chatTurn(order,methodId,question,history.at(-1)?.offerManager,managerOffered);
-    history.push({question,...turn});
+    const previous = history.at(-1);
+    const repeated = topic && previous?.topic && previous.question === question;
+    const managerOffered = history.some(item=>item.offerManager || (item.supportNotice && !item.topic));
+    const turn = repeated ? supportNotice() : chatTurn(order,methodId,question,previous?.offerManager,managerOffered);
+    history.push({question,topic,...turn});
     if (history.length > 12) history.shift();
     render();
     input.value = '';
@@ -203,7 +208,9 @@ export function openChat({ order, methodId, show, icon, history }) {
     event.preventDefault();
     ask(input.value);
   };
-  for (const button of topics.querySelectorAll('button')) button.onclick = () => ask(button.textContent);
+  for (const button of topics.querySelectorAll('button')) {
+    button.onclick = () => ask(button.textContent,button.hasAttribute('data-topic'));
+  }
   for (const button of choices.querySelectorAll('button')) button.onclick = () => {
     if (!choices.hidden) ask(button.textContent);
   };

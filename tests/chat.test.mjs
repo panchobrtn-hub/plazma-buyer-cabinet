@@ -69,7 +69,10 @@ test('Доступные сведения о сроке не заменяютс�
   }
 });
 
-test('Выбор менеджера действует только после вопроса бота, заявка не меняется', () => {
+test('Позвать менеджера можно сразу, ответы да и нет действуют после предложения бота', () => {
+  const direct = chatTurn(order,'pickup','Позвать менеджера');
+  assert.match(direct.answer,/Демо.*853933.*Запрос не отправлен/);
+  assert.deepEqual(direct,chatTurn(order,'pickup','Да',true));
   const view = projectOrder(order);
   const before = structuredClone(view);
   for (const message of ['Да','Нет, подожду']) {

@@ -149,7 +149,10 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
     function list(message = '') {
       show('Мои заказы', `<div class="history-view">
         <div class="history-top"><small>${safe(view.payer.name)} · Учебные заказы</small>
-          <button class="add-request" id="new-request">${icon('plus')}Новая заявка</button></div>
+          <div class="hint-anchor">
+            <button class="add-request" id="new-request" aria-describedby="new-request-hint">${icon('plus')}Новая заявка</button>
+            <span id="new-request-hint" role="tooltip" hidden></span>
+          </div></div>
         <label class="order-search">${icon('search')}<input id="history-search" type="search"
           placeholder="Номер, товар или артикул" aria-label="Поиск по заказам" autocomplete="off" maxlength="120"></label>
         <span class="sr" role="status" id="history-count"></span>

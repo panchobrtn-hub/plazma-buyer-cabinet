@@ -339,6 +339,8 @@ dialog:has(#chat-log) .dialog-head {margin-bottom:0}
 #chat-log .chat-question {align-self:flex-end;background:var(--soft);border-bottom-right-radius:3px}
 .chat-topics {display:flex;flex-wrap:wrap;gap:6px;margin:16px 0 10px}
 .chat-topics button {padding:7px 11px;border-radius:18px;border:1px solid #dadce0;font-size:.81rem;font-weight:500}
+.chat-topics #call-manager {color:var(--deep);border-color:#efabb1;font-weight:600}
+.chat-topics #call-manager:is(:hover,:focus-visible) {background:var(--soft)}
 .chat-topics button:is(:hover,:focus-visible) {color:var(--deep);border-color:#efabb1;background:var(--soft)}
 .manager-choice {display:flex;gap:10px;margin:14px 0 12px}
 .manager-choice button {flex:1;min-height:44px;padding:8px 10px;border-radius:8px;font-size:.9rem;font-weight:600}

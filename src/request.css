@@ -112,7 +112,7 @@ dialog:has(.request-view) {width:min(690px,94vw)}
 #created-request li {display:flex;gap:15px;justify-content:space-between;border-top:1px solid var(--line);padding:11px 0;font-size:.9rem}
 #created-request li b {flex-shrink:0;max-width:40%;text-align:right}
 @media(max-width:1079px) {
-  #start-request {display:none}
+  .request-entry {display:none}
 }
 @media(max-width:620px) {
   .file-actions:has(#buy-on-site) {gap:7px}

@@ -79,6 +79,7 @@ const dialog = $('detail');
 function show(title, html) {
   $('dialog-title').textContent = title;
   $('content').innerHTML = html;
+  $('content').querySelectorAll('.hint-anchor').forEach(attachHint);
   if (!dialog.open) dialog.showModal();
   else $('close').focus();
   dialog.scrollTop = 0;
@@ -579,16 +580,27 @@ function attachHint(anchor) {
   if (!hint.textContent) hint.textContent = 'Предложение разработчика';
   function reveal() {
     const rect = anchor.getBoundingClientRect();
-    const bounds = anchor.closest('.wrap').getBoundingClientRect();
+    const container = anchor.closest('.wrap, dialog');
+    const bounds = container.getBoundingClientRect();
     hint.hidden = false;
     const stackedDemo = hint.id === 'demo-hint' && window.matchMedia('(max-width:735px)').matches;
-    hint.classList.toggle('below',stackedDemo || rect.top < hint.offsetHeight + 12);
+    const top = container === dialog ? bounds.top : 0;
+    hint.classList.toggle('below',stackedDemo || rect.top - top < hint.offsetHeight + 12);
     const center = rect.left + (rect.width - hint.offsetWidth) / 2;
     const left = Math.max(bounds.left+1,Math.min(center,bounds.right - hint.offsetWidth - 1));
     hint.style.left = (left - rect.left) + 'px';
   }
   function dismiss() { hint.hidden = true; }
-  anchor.onpointerenter = event => { if (event.pointerType !== 'touch') reveal(); };
+  function hover(event) {
+    if (event.pointerType !== 'touch' && hint.hidden) reveal();
+  }
+  anchor.onpointerenter = hover;
+  // После стрелки курсор попадает на название, не покидая панель.
+  if (anchor.matches('.demo-panel')) {
+    for (const button of anchor.querySelectorAll('[aria-describedby="demo-hint"]')) {
+      button.onpointerenter = hover;
+    }
+  }
   anchor.onpointerleave = event => { if (!interactive || event.pointerType !== 'touch') dismiss(); };
   trigger.onfocus = () => { if (trigger.matches(':focus-visible')) reveal(); };
   trigger.onblur = dismiss;
@@ -711,7 +723,7 @@ async function load(stage='partial',arrow) {
   } finally {
     loadingStage=false;
     updateStageControls();
-    $('demo-hint').hidden=true;
+    if (!arrow) $('demo-hint').hidden=true;
     if (arrow) {
       $('demo').disabled=false;
       if (!dialog.open && document.activeElement===document.body) {

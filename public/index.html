@@ -70,7 +70,10 @@
           <small id="stage-error" role="alert"></small>
         </div>
         <div class="order-actions">
-          <button id="start-request" aria-haspopup="dialog"><span data-icon="plus"></span>Новая заявка</button>
+          <div class="hint-anchor request-entry">
+            <button id="start-request" aria-haspopup="dialog" aria-describedby="start-request-hint"><span data-icon="plus"></span>Новая заявка</button>
+            <span id="start-request-hint" role="tooltip" hidden></span>
+          </div>
           <div class="hint-anchor">
             <button id="manager" aria-haspopup="dialog" aria-describedby="manager-hint"><span data-icon="chat"></span>Чат по заказу</button>
             <span id="manager-hint" role="tooltip" hidden></span>
