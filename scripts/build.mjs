@@ -27,6 +27,7 @@ const sources = [
   'src/history.mjs', 'src/history.css', 'src/history-data.mjs', 'src/chat.mjs',
   'public/invoice-853710.pdf', 'public/invoice-853525.pdf',
   'public/invoice-supplement.pdf',
+  'public/invoice-paid-supplement.pdf',
   'public/manifest.webmanifest',
   ...methods.map(({id}) => `public/invoice-${id}.pdf`),
   ...methods.map(({id}) => `public/invoice-paid-${id}.pdf`),
@@ -46,6 +47,7 @@ const types = {
 };
 
 const invoiceHashes = {
+  'public/invoice-paid-supplement.pdf': '9c93361a77b81aca5c9f57dbc7bdcd2f955ec49a4538323dc67fb26379267d48',
   'public/invoice-supplement.pdf': 'ffae45f3261db05fa5e5798a58828eba5a5296b231da4c87b4ab46957ab24bbc',
   'public/invoice-first4-pickup.pdf': '790466d29179697f65010f34a48c78622b4bf0710921f89313756175f2e14068',
   'public/invoice-first4-cdek.pdf': 'b914638ef77b184b9ff8c1468a9d52a0568dcbf10da1a7d6614d3cfa80d4dea2',

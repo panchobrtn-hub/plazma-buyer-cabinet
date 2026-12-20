@@ -118,6 +118,8 @@ def documents():
         "previousNumber": original["invoice"]["number"],
     }
     yield "supplement", supplement, {"goods": amount, "amount": amount}
+    paid = {**supplement, "paymentStatus": "paid", "invoice": {**invoice, "paymentStatus": "paid"}}
+    yield "paid-supplement", paid, {"goods": amount, "amount": amount}
 
 
 def money(kopecks):
@@ -204,8 +206,9 @@ def render(order, quote):
     text(LEFT + 8, y + 24, f"Товары · {count} {noun}", 11)
     text(total, y + 24, money(quote["goods"]) + " ₽", 11, right=True)
     if previous:
-        text(LEFT + 8, y + 49, "Доставка не включена в счёт и согласовывается отдельно.", 10, fill=SECONDARY)
-        total_label = "К оплате"
+        delivery_note = "Доставка не входит в этот счёт." if paid else "Доставка не включена в счёт и согласовывается отдельно."
+        text(LEFT + 8, y + 49, delivery_note, 10, fill=SECONDARY)
+        total_label = "Оплачено" if paid else "К оплате"
     else:
         text(LEFT + 8, y + 49, f"Доставка · {method['name']}", 11, bold=True, width=370)
         text(total, y + 49, money(method["feeKopecks"]) + " ₽", 11, right=True)

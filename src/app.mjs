@@ -1,7 +1,7 @@
 import { channels, preference, recentNotifications, notificationInbox } from './notifications.mjs';
 import { paginate, pageNumbers } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
-import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo, matchedDemo } from './delivery.mjs';
+import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, paidDemo, matchedDemo, settledDemo } from './delivery.mjs';
 import { prepareInvoicePrint } from './invoice-print.mjs';
 import { createOrderHistory } from './history.mjs';
 import { openChat } from './chat.mjs';
@@ -66,6 +66,8 @@ const stages = [
   ['partial', 'Подбор товаров · 9 из 10', 'Промежуточный счёт готов, по десятой позиции ждём цену'],
   ['paid', 'Счёт оплачен', 'Готовим к отгрузке 9 позиций, по десятой ждём цену'],
   ['matched', 'Подобраны все 10 позиций', 'Девять готовы к отгрузке, цена тройников известна'],
+  ['settled', 'Заказ полностью оплачен', 'Оплачены оба счёта. Готовим к отгрузке последнюю позицию'],
+  ['completed', 'Заказ получен', 'Все 10 позиций получены. Заказ завершён'],
 ];
 let view;
 let loadingStage = false;
@@ -117,7 +119,9 @@ function notifications() {
   function preview(internal) {
     $('example-label').textContent='Пример следующего сообщения · '+(internal?'В кабинете':channels.get(alerts.value));
     $('example-text').textContent=internal
-      ? (view.supplementInvoice ? 'Согласован способ доставки тройников. Проверьте условия в кабинете.'
+      ? (view.stage==='completed' ? 'Новая заявка принята. Сообщим, когда появятся предложения.'
+        : view.stage==='settled' ? 'Все 10 позиций готовы к отгрузке.'
+        : view.supplementInvoice ? 'Согласован способ доставки тройников. Проверьте условия в кабинете.'
         : pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
       : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
   }
@@ -221,7 +225,7 @@ function showItem(item) {
       : `<h3>${view.stage === 'received' ? 'Ожидает подбора' : 'Подбираем товар'}</h3>
         <p>Когда поставщик подтвердит товар, здесь появятся цена и срок отгрузки. Сейчас эта позиция ${view.invoice ? 'не входит в счёт' : 'не учтена в сумме'}.</p>`}
       ${!matched ? `<button id="item-alert" class="text-link">${icon('bell')}Настроить уведомления</button>` : ''}
-      ${item.separateOffer ? `<p class="note">Дополнительный счёт № ${safe(view.supplementInvoice.number)} выставлен только за тройники. Доставка согласуется отдельно. Учебный документ, не для оплаты.</p>` : ''}
+      ${item.separateOffer ? `<p class="note">Дополнительный счёт № ${safe(view.supplementInvoice.number)} ${view.supplementInvoice.paymentStatus==='paid' ? 'оплачен. Доставка в него не входит.' : 'выставлен только за тройники. Доставка согласуется отдельно.'} Учебный документ, не для оплаты.</p>` : ''}
       ${!matched && view.invoice && view.processedCount===9 ? simulator() : ''}
       <p class="note">Изображение схематичное. Сверяйте размеры и характеристики по названию.</p>`);
   if (!matched) $('item-alert').onclick=notifications;
@@ -278,14 +282,17 @@ function progress() {
   const matched = view.processedCount === view.totalCount;
   const balanceDue = view.supplementInvoice?.paymentStatus === 'unpaid';
   const firstPaid = view.paymentStatus === 'paid';
-  const payment = balanceDue ? 'Часть товаров не оплачена' : firstPaid ? 'Частично оплачено' : '';
+  const settled = view.supplementInvoice?.paymentStatus === 'paid';
+  const completed = view.stage === 'completed';
+  const payment = settled ? 'Оплачено полностью' : balanceDue ? 'Часть товаров не оплачена' : firstPaid ? 'Частично оплачено' : '';
   const steps = [
     {text:'Заявка принята', done:true, current:first},
     {text:matched ? 'Товары подобраны' : first ? 'Подбор товаров' : 'Идет\nподбор товаров',
       done:matched, current:!first && !matched},
     {text:'Оплата', done:firstPaid && !balanceDue, current:balanceDue, due:balanceDue,
       warn:firstPaid && !matched, note:payment},
-    {text:'Отгрузка', ready:!!view.proposal, note:view.proposal ? 'Часть товаров готова к отгрузке' : ''}
+    {text:'Отгрузка', done:completed, current:settled, ready:!!view.proposal && !completed,
+      note:completed ? 'Заказ получен' : settled ? 'Готовим к отгрузке' : view.proposal ? 'Часть товаров готова к отгрузке' : ''}
   ];
   const warning = `<span class="hint-anchor payment-warning">
     <button type="button" aria-label="Почему оплачена только часть товаров" aria-describedby="payment-hint">
@@ -304,7 +311,33 @@ function progress() {
       ${note ? `<span class="step-note">${note}</span>` : ''}
     </li>`).join('')}</ol>`;
 }
+function settledOverview() {
+  const completed = view.stage === 'completed';
+  const quote = checkoutQuote(view,delivery.id);
+  const extra = view.supplementInvoice;
+  const receipt = (id,label,number,file,amount) => `<div class="settled-invoice">
+    <div>${label}<b>${price(amount)}</b></div>
+    <a id="${id}" class="receipt download" href="./${safe(file)}" download="${safe(file)}">${icon('download')}Счёт № ${safe(number)} · PDF</a>
+  </div>`;
+  $('overview').innerHTML = `<section class="status-panel" aria-label="Обработка заявки">
+    <div><h2>${completed ? 'Заказ получен' : 'Заказ полностью оплачен'}</h2>
+      <p class="next-action">${completed ? 'Вы получили все 10 позиций. Заказ завершён.' :
+        '9 позиций готовы к отгрузке. Готовим ещё 1 позицию — 4 тройника. Сообщим о готовности.'}</p></div>
+    ${progress()}
+    <div class="terms">${icon('box')}<span>Все 10 позиций без доставки <b>${price(view.totalKopecks)}</b></span></div>
+    <div class="delivery" id="delivery">${icon('truck')}<span>Получение 9 позиций <b>${safe(quote.method.name)}</b>
+      <span class="arrival">Доставка тройников в счета не входит</span></span></div>
+  </section>
+  <section class="invoice" aria-label="Оплаченные счета">
+    <div class="invoice-title">Оба счёта <span class="tag paid">${icon('check')}Оплачены</span></div>
+    <div class="total bill-total"><span>Оплачено</span> ${price(quote.amount+extra.totalKopecks)}</div>
+    ${receipt('paid-invoice',quote.method.feeKopecks ? '9 позиций и доставка' : '9 позиций',view.invoice.number,'invoice-'+quote.variant+'.pdf',quote.amount)}
+    ${receipt('paid-supplement','1 позиция · 4 тройника',extra.number,extra.filename,extra.totalKopecks)}
+    <small>Учебные документы, не для оплаты</small>
+  </section>`;
+}
 function overview() {
+  if (view.supplementInvoice?.paymentStatus === 'paid') return settledOverview();
   const {stage, processedCount, totalCount, totalKopecks, invoice, supplementInvoice} = view;
   const paid = view.paymentStatus === 'paid';
   const pending = view.items.filter(item => item.status === 'pending');
@@ -400,9 +433,10 @@ function state(snapshot) {
   $('news').disabled=false;
   updateNewsIndicator();
   $('orders').disabled=false;
-  $('eta').replaceChildren(new Option('Все сроки отгрузки',''));
+  $('eta').replaceChildren(new Option(view.stage==='settled' ? 'Все статусы отгрузки' : 'Все сроки отгрузки',''));
+  $('eta').setAttribute('aria-label',view.proposal ? 'Статус и срок отгрузки' : 'Срок отгрузки после оплаты');
   view.shippingGroups.forEach((group,i) => $('eta').add(new Option(term(group),String(i))));
-  $('eta').parentElement.hidden = !view.shippingGroups.length;
+  $('eta').parentElement.hidden = !view.shippingGroups.length || view.stage==='completed';
   overview();
   clearFilters();
 }
@@ -424,7 +458,7 @@ function row(item) {
     <td class="qty"><small>Кол-во</small>${qty(item)}</td>
     ${matched ? `<td class="unit"><small>Цена за шт.</small>${price(item.unitPriceKopecks)}</td>
     <td class="cost"><small>Сумма</small>${price(item.lineTotalKopecks)}</td>
-    <td class="shipping"><small>Отгрузка после оплаты</small>${safe(term(item))}</td>`
+    <td class="shipping"><small>${view.proposal ? 'Статус и срок отгрузки' : 'Отгрузка после оплаты'}</small>${safe(term(item))}</td>`
     : `<td class="unknown" colspan="3">Цена и срок уточняются${view.invoice && view.processedCount===9 ?
       `<span class="hint-anchor delay-anchor">
         <span class="delay-note" id="delay-reason" tabindex="0" aria-describedby="delay-reason-hint">(Можно указать подробнее причину задержки, если она известна, и ожидаемый срок.)</span>
@@ -448,7 +482,7 @@ function renderList(index = 0) {
     .map(([id,title,count])=>`<button data-filter="${id}" aria-pressed="${id===filter && !(id==='all' && (group || q))}">${title} <span>${count}</span></button>`).join('');
   if (active) $('filters').querySelector(`[data-filter="${active}"]`)?.focus({preventScroll:true});
   const reasons = [
-    group && `Отгрузка через ${term(group)} после оплаты`,
+    group && (group.shippingEta?.includes('после оплаты') ? `Отгрузка через ${term(group)} после оплаты` : term(group)),
     q && `Поиск «${$('query').value.trim()}»`,
     filter==='matched' && 'Только подобранные товары',
     filter==='pending' && (view.stage==='received' ? 'Ожидают подбора' : 'В подборе'),
@@ -482,7 +516,7 @@ function renderList(index = 0) {
     <caption class="sr">Товары по заявке № ${safe(view.number)}</caption>
     <thead><tr><th scope="col">Вы запросили</th><th scope="col">Предложение поставщика</th>
     <th scope="col">Кол-во</th><th scope="col">Цена за шт.</th><th scope="col">Сумма</th>
-    <th scope="col">Отгрузка<br>после оплаты</th><th aria-label="Подробнее"></th></tr></thead>
+    <th scope="col">${view.proposal ? 'Статус и срок<br>отгрузки' : 'Отгрузка<br>после оплаты'}</th><th aria-label="Подробнее"></th></tr></thead>
     <tbody>${page.visible.map(row).join('')}</tbody></table>`
     : `<div class="empty"><h3>Нет подходящих позиций</h3><p>Измените запрос или условия отбора.</p><button class="demo" id="reset">Показать все товары</button></div>`;
   $('table-data').querySelectorAll('.hint-anchor').forEach(attachHint);
@@ -625,20 +659,22 @@ async function load(stage='partial',arrow) {
   updateStageControls();
   if (arrow) $('demo').disabled=true;
   for (const btn of controls) btn.disabled=true;
+  $('demo-hint').hidden=true;
   if (fromMenu) {
     const notice=$('content').querySelector('p');
     notice.setAttribute('role','status');
     notice.textContent='Загружаем этап…';
   }
   try {
-    const sourceStage = stage==='paid' || stage==='matched' ? 'partial' : stage;
+    const sourceStage = stage==='received' ? 'received' : 'partial';
     const response=await fetch(route+'?stage='+sourceStage,{cache:'no-store',signal:AbortSignal.timeout(12000)});
     if (!response.ok) throw new Error('order');
     const snapshot=await response.json();
     if (snapshot.stage!==sourceStage || snapshot.number!=='853933') throw new Error('stage');
     if (fromMenu && (!dialog.open || !controls[0]?.isConnected)) return;
     if (arrow && dialog.open) return;
-    state(stage==='matched' ? matchedDemo(snapshot) : stage==='paid' ? paidDemo(snapshot) : snapshot);
+    state(stage==='settled' || stage==='completed' ? settledDemo(snapshot,stage) :
+      stage==='matched' ? matchedDemo(snapshot) : stage==='paid' ? paidDemo(snapshot) : snapshot);
     if (switching) {
       if (fromMenu) dialog.close();
       $('live').textContent = (stage==='paid' ? 'Счёт оплачен. ' : '') + $('overview').querySelector('h2').textContent;
@@ -659,6 +695,7 @@ async function load(stage='partial',arrow) {
   } finally {
     loadingStage=false;
     updateStageControls();
+    $('demo-hint').hidden=true;
     if (arrow) {
       $('demo').disabled=false;
       if (!dialog.open && document.activeElement===document.body) {

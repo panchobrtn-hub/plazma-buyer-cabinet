@@ -1,11 +1,18 @@
 import { historyOrders } from './history-data.mjs';
 import { normalize } from './search.mjs';
 
+const contains = (value, term) => !!value && normalize(String(value)).includes(term);
+
+export function matchingPositions(order, query) {
+  const term = normalize(query);
+  if (!term) return [];
+  return order.items.filter(item => [item.clientName,item.supplierName,item.supplierSku].some(value=>contains(value,term)));
+}
+
 export function matchesOrder(order, query) {
   const term = normalize(query);
-  return !term || [order.number, 'DEMO-' + order.number, order.date, order.invoice?.number, order.supplementInvoice?.number,
-    ...order.items.flatMap(item => [item.clientName, item.supplierName, item.supplierSku])]
-    .some(value => value && normalize(value).includes(term));
+  return !term || [order.number, 'DEMO-' + order.number, order.date, order.invoice?.number, order.supplementInvoice?.number]
+    .some(value=>contains(value,term)) || matchingPositions(order,query).length>0;
 }
 
 // В черновиках только исходные номера строк и новые количества. Старые цены не копируются.
@@ -46,7 +53,7 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
   const status = '<span class="order-state received">Получен</span>';
   const preview = (order, query) => {
     const supplement = order.supplementInvoice && normalize(order.supplementInvoice.number).includes(normalize(query));
-    const match = (supplement && order.proposal) || order.items.find(item => matchesOrder({...order, items:[item]},query)) || order.items[0];
+    const match = (supplement && order.proposal) || order.items[0];
     const name = match.clientName || match.supplierName;
     return `<span class="order-preview">${picture(match)}<span>${safe(name)}</span></span>`;
   };
@@ -55,19 +62,47 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
     let query = '';
     const progress = view.processedCount ? `Подобрано ${view.processedCount} из ${view.totalCount}` : 'Заявка получена';
     const extra = view.supplementInvoice;
-    const total = extra ? price(extra.totalKopecks) : quote ? price(quote.amount) : view.processedCount ? price(view.totalKopecks) : 'Цена уточняется';
-    const currentInfo = extra ? `К оплате за ${view.proposal.quantity} тройника` :
+    const settled = extra?.paymentStatus==='paid';
+    const completed = view.stage==='completed';
+    const total = settled ? price(quote.amount+extra.totalKopecks) : extra ? price(extra.totalKopecks) : quote ? price(quote.amount) : view.processedCount ? price(view.totalKopecks) : 'Цена уточняется';
+    const currentInfo = settled ? 'Оплачено полностью' : extra ? `К оплате за ${view.proposal.quantity} тройника` :
       view.invoice ? (view.paymentStatus === 'paid' ? 'Оплачен' : 'Не оплачен') :
       (view.processedCount ? 'Предварительно' : 'Без счёта');
 
+    function highlight(value) {
+      const text = String(value);
+      const start = text.toLowerCase().indexOf(query.trim().toLowerCase());
+      if (start<0) return safe(text);
+      const end = start+query.trim().length;
+      return safe(text.slice(0,start))+'<mark>'+safe(text.slice(start,end))+'</mark>'+safe(text.slice(end));
+    }
+
+    function position(order,item) {
+      const name = contains(item.clientName,normalize(query)) ? item.clientName : item.supplierName || item.clientName;
+      const priced = Number.isSafeInteger(item.unitPriceKopecks);
+      return `<button class="history-hit" data-hit="${item.id}" data-source="${safe(order.number)}">
+        ${picture(item)}<span>${highlight(name)}
+          <small>${item.supplierSku ? 'Арт. '+highlight(item.supplierSku)+' · ' : ''}${item.quantity} ${safe(item.unit)}${priced ? ' × '+price(item.unitPriceKopecks) : ''}</small></span>
+        <b>${priced ? price(item.lineTotalKopecks) : 'Цена уточняется'}</b>${icon('next')}</button>`;
+    }
+
     function orderButton(order) {
       const active = order === view;
+      const hits = matchingPositions(order,query);
+      const badge = active && !completed ? '<span class="order-state active">Текущая заявка</span>' : status;
+      if (hits.length) {
+        return `<div class="hit-group">
+          <button class="hit-header" data-order="${safe(order.number)}">
+            <span class="order-id"><b>№ ${safe(order.number)}</b>${badge}</span>
+            <small>${active ? 'Вся заявка' : order.date} ${icon('next')}</small>
+          </button>${hits.map(item=>position(order,item)).join('')}</div>`;
+      }
       return `<button class="order-card${active ? ' current-order' : ''}" data-order="${safe(order.number)}">
         <span class="order-main">
           <span class="order-id"><b>№ ${safe(order.number)}</b>
-            ${active ? '<span class="order-state active">Текущая заявка</span>' : status}</span>
-          <span class="order-meta">${active ? progress : order.date + ' · ' + order.items.length + ' позиции'}</span>
-          ${active && extra ? `<span class="order-meta">Первые ${view.originalInvoiceOrder.processedCount} позиций оплачены и готовы к отгрузке. Сумма первого счёта — ${price(quote.amount)}.</span>
+            ${badge}</span>
+          <span class="order-meta">${active ? settled ? (completed ? 'Все 10 позиций получены' : '9 позиций готовы, 1 готовим к отгрузке') : progress : order.date + ' · ' + order.items.length + ' позиции'}</span>
+          ${active && extra && !settled ? `<span class="order-meta">Первые ${view.originalInvoiceOrder.processedCount} позиций оплачены и готовы к отгрузке. Сумма первого счёта — ${price(quote.amount)}.</span>
             <span class="order-meta">Выставлен дополнительный счёт № ${safe(extra.number)}. Доставка тройников в сумму не входит и согласуется отдельно.</span>` : ''}
           ${preview(order,query)}
         </span>
@@ -80,26 +115,35 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
       const active = matchesOrder(view,query);
       const previous = historyOrders.filter(order => matchesOrder(order,query));
       const imported = requests.list.filter(order => matchesOrder(order,query));
-      const added = imported.map(order =>
-        `<button class="saved-draft" data-imported="${order.number}">${icon('doc')}
+      const added = imported.map(order => {
+        const hits = matchingPositions(order,query);
+        return `<button class="saved-draft" data-imported="${order.number}">${icon('doc')}
         <span>${order.parent ? 'Дополнение' : 'Заявка'} № ${order.number}<small>Позиций — ${order.items.length} · Без отправки</small>
-        <small>${safe(order.items[0].clientName)}</small></span>${icon('next')}</button>`).join('');
+        ${(hits.length ? hits : order.items.slice(0,1)).map(item=>
+          `<small>${highlight(item.clientName)} · ${safe(item.quantity)} ${safe(item.unit)}</small>`).join('')}</span>${icon('next')}</button>`;
+      }).join('');
       const draftsHtml = historyOrders.map(order => {
         const lines = drafts.get(order);
-        if (!lines || !matchesOrder({...order,items:order.items.filter(i=>lines.some(l=>l.id===i.id))},query)) return '';
+        if (!lines) return '';
+        const draft = {...order,items:order.items.filter(i=>lines.some(l=>l.id===i.id))};
+        if (!matchesOrder(draft,query)) return '';
         return `<button class="saved-draft" data-draft="${order.number}">${icon('doc')}
-          <span>Черновик по заказу № ${order.number}<small>Позиций в черновике — ${lines.length} · Не отправлен</small></span>
+          <span>Черновик по заказу № ${order.number}<small>Позиций в черновике — ${lines.length} · Не отправлен</small>
+          ${matchingPositions(draft,query).map(item=>`<small>${highlight(item.supplierName)} · ${lines.find(l=>l.id===item.id).quantity} ${safe(item.unit)}</small>`).join('')}</span>
           ${icon('next')}</button>`;
       }).join('');
-      $('order-results').innerHTML = `${active ? orderButton(view) : ''}${added}${draftsHtml}
-        ${previous.length ? '<h3>Завершённые заказы</h3>'+previous.map(orderButton).join('') : ''}
+      const archive = active && completed ? [view,...previous] : previous;
+      $('order-results').innerHTML = `${active && !completed ? orderButton(view) : ''}${added}${draftsHtml}
+        ${archive.length ? '<h3>Завершённые заказы</h3>'+archive.map(orderButton).join('') : ''}
         ${active || previous.length || draftsHtml || added ? '' : '<div class="history-empty">Заказы не найдены. <button id="reset-history">Сбросить поиск</button></div>'}`;
       if ($('reset-history')) $('reset-history').onclick = () => {
         $('history-search').value=query='';
         results();
         $('history-search').focus();
       };
-      $('history-count').textContent = 'Найдено заказов — '+(Number(active)+previous.length+imported.length);
+      const count = $('order-results').querySelectorAll('[data-hit]').length;
+      $('history-count').className = count ? 'match-count' : 'sr';
+      $('history-count').textContent = count ? 'Найдено позиций в заказах — '+count : 'Найдено заказов — '+(Number(active)+previous.length+imported.length);
     }
 
     function list(message = '') {
@@ -115,6 +159,23 @@ export function createOrderHistory({show, dialog, icon, price, picture, safe, re
       $('new-request').onclick = () => requests.start();
       $('history-search').oninput = e => {query=e.target.value;results();};
       $('order-results').onclick = e => {
+        const hit = e.target.closest('[data-hit]');
+        if (hit) {
+          const source = [view,...historyOrders].find(o=>o.number===hit.dataset.source);
+          const item = source.items.find(i=>i.id===Number(hit.dataset.hit));
+          show('Заказ № '+source.number,`<div class="history-view">${back('К результатам поиска')}
+            <div class="product">${picture(item)}<div><small>Позиция № ${item.id}</small>
+            <h3>${highlight(item.supplierName || item.clientName)}</h3></div></div>
+            ${item.clientName && item.supplierName ? `<p>Вы запросили · ${highlight(item.clientName)}</p>` : ''}
+            ${item.supplierSku ? `<p>Арт. ${highlight(item.supplierSku)}</p>` : ''}
+            <p>${item.quantity} ${safe(item.unit)}${item.lineTotalKopecks!=null ? ' × '+price(item.unitPriceKopecks)+' = '+price(item.lineTotalKopecks) : ' · Цена уточняется'}</p>
+            <p>${source!==view || completed ? 'Заказ получен' : safe(item.shippingEta || 'Ожидает подбора')}</p></div>`);
+          $('history-back').onclick = () => {
+            list();
+            dialog.querySelector(`[data-source="${source.number}"][data-hit="${item.id}"]`).focus();
+          };
+          return;
+        }
         const button = e.target.closest('[data-order],[data-draft],[data-imported]');
         if (!button) return;
         if (button.dataset.imported) return requests.details(button.dataset.imported);

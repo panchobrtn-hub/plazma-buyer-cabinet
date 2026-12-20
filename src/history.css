@@ -15,6 +15,19 @@ dialog:has(.history-view) .dialog-head {margin-bottom:7px}
 .order-card:hover,.saved-draft:hover {border-color:var(--action)}
 .order-card b,.past-total b,.past-items b {font-weight:600}
 .order-id {flex-wrap:wrap;gap:6px 12px}
+.match-count {display:block;font-size:.86rem;color:var(--muted);margin:-5px 0 10px}
+.hit-group {border:1px solid var(--line);border-radius:10px;margin-top:10px}
+.hit-header,.history-hit {width:100%;padding:12px 14px;text-align:left;align-items:center;gap:10px}
+.hit-header {display:flex;flex-wrap:wrap;justify-content:space-between;background:var(--pale);border-radius:10px 10px 0 0}
+.hit-header small {display:inline-flex;align-items:center;gap:4px}
+.hit-header svg,.history-hit svg {width:16px;color:var(--muted)}
+.history-hit {display:grid;grid-template-columns:40px minmax(0,1fr) auto 16px;font-size:.9rem;border-top:1px solid var(--line)}
+.history-hit:last-child {border-radius:0 0 10px 10px}
+.history-hit img {width:40px;height:40px}
+.history-hit small {display:block;margin-top:4px;font-size:.8rem}
+.history-hit b {white-space:nowrap;font-weight:600}
+.history-hit:hover,.hit-header:hover {background:var(--soft)}
+.history-view mark {background:var(--notice-yellow);color:inherit;border-radius:2px}
 .order-state {display:inline-flex;border-radius:5px;font-size:.74rem;font-weight:550;padding:3px 7px}
 .order-state.active {background:var(--soft);color:var(--deep)}
 .order-state.received {background:#e4f5ec;color:#17623e}
@@ -54,6 +67,11 @@ dialog:has(.history-view) .dialog-head {margin-bottom:7px}
 #draft-error:not(:empty) {font-size:.86rem;color:var(--deep);margin-top:10px}
 #content p.draft-notice {font-size:.85rem;color:#17623e}
 @media (max-width:540px) {
+  .hit-header,.history-hit {padding:10px;gap:6px;font-size:.85rem}
+  .history-hit {grid-template-columns:32px minmax(0,1fr) 16px}
+  .history-hit img {width:32px;height:32px;grid-row:1/3}
+  .history-hit b {grid-column:2}
+  .history-hit svg {grid-area:1/3/3/4}
   .order-card {grid-template-columns:1fr 15px;gap:8px;padding:12px}
   .order-main {min-width:0}
   .order-card > svg {grid-area:1 / 2 / 3 / 3}

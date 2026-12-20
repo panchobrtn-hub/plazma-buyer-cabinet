@@ -11,6 +11,11 @@ export function timeline(order) {
     log.push(['Подобрано 10 из 10','Тройник DN160/110 — 4 шт. по 500 ₽. Отгрузка через 3–4 рабочих дня после оплаты.','done']);
     log.push([`Выставлен дополнительный счёт № ${order.supplementInvoice.number}`,
       'К оплате 2 000 ₽ за тройники. Доставка согласуется отдельно. Первые девять позиций уже оплачены.','done']);
+    if (order.supplementInvoice.paymentStatus==='paid') {
+      log.push([`Счёт № ${order.supplementInvoice.number} оплачен`,
+        'Получили 2 000 ₽ за тройники. Все 10 позиций оплачены. Готовим к отгрузке последнюю позицию.','done']);
+    }
+    if (order.stage==='completed') log.push(['Заказ получен','Вы получили все 10 позиций. Заказ завершён.','done']);
     return log;
   }
   const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Сообщим, когда появятся предложения.`, 'done']];
@@ -47,21 +52,26 @@ export function notificationInbox() {
   return {
     open(order) {
       read = {number:order.number, count:(order.originalInvoiceOrder ?? order).processedCount,
-        invoice:order.invoice?.number, paid:order.paymentStatus==='paid', matched:!!order.originalInvoiceOrder};
+        invoice:order.invoice?.number, paid:order.paymentStatus==='paid', extra:extraEvents(order)};
     },
     unread(order) {
       if (!read || read.number !== order.number) return timeline(order).length;
       const previous = order.originalInvoiceOrder ?? order;
       read.count = Math.min(read.count, previous.processedCount);
-      read.matched = read.matched && !!order.originalInvoiceOrder;
+      const extra = extraEvents(order);
+      read.extra = Math.min(read.extra, extra);
       if (read.invoice !== order.invoice?.number) read.invoice = undefined;
       read.paid = read.paid && !!read.invoice && order.paymentStatus==='paid';
       return Number(previous.processedCount > read.count)
-        + (order.originalInvoiceOrder && !read.matched ? timeline(order).length - timeline(previous).length : 0)
+        + extra - read.extra
         + Number(!!order.invoice && order.invoice.number !== read.invoice)
         + Number(!!order.invoice && order.paymentStatus==='paid' && !read.paid);
     }
   };
+}
+
+function extraEvents(order) {
+  return order.originalInvoiceOrder ? timeline(order).length - timeline(order.originalInvoiceOrder).length : 0;
 }
 
 // Не сохраняем контакты, сообщения или содержимое заявки. Без хранилища выбор действует до перезагрузки.

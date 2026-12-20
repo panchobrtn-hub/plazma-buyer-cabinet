@@ -197,9 +197,9 @@ button.delivery:hover b,button.delivery:hover {color:var(--deep)}
 .settled-invoice {border-top:1px solid var(--line);padding-top:10px;font-size:.86rem;color:#13643a}
 .settled-invoice div {display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .settled-invoice b {font-weight:600;white-space:nowrap}
-#paid-invoice {display:inline-flex;gap:6px;align-items:center;color:var(--deep);font-weight:550;min-height:36px}
-#paid-invoice:is(:hover,:focus-visible) {text-decoration:underline}
-#paid-invoice svg {width:17px;height:17px}
+#paid-invoice,#paid-supplement {display:inline-flex;gap:6px;align-items:center;color:var(--deep);font-weight:550;min-height:36px}
+:is(#paid-invoice,#paid-supplement):is(:hover,:focus-visible) {text-decoration:underline}
+:is(#paid-invoice,#paid-supplement) svg {width:17px;height:17px}
 .invoice:has(#paid-invoice) .invoice-title {flex-wrap:wrap}
 .invoice p,.invoice small {color:var(--muted);font-size:.83rem;line-height:1.45}
 .invoice small {text-align:center;font-size:.75rem}

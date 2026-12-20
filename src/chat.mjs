@@ -13,11 +13,16 @@ function reason(item) {
 }
 
 function supplementSummary({proposal:item,supplementInvoice:invoice}) {
+  if (invoice.paymentStatus==='paid') {
+    return `Дополнительный счёт № ${invoice.number} за 4 тройника на ${money(invoice.totalKopecks)} оплачен. Доставка тройников в счёт не входит.`;
+  }
   return `Позиция № ${item.id} — ${item.clientName}, ${item.quantity} ${item.unit} × ${money(item.unitPriceKopecks)} = ${money(item.lineTotalKopecks)}. ` +
     `Дополнительный счёт № ${invoice.number} не оплачен. К оплате ${money(invoice.totalKopecks)}. ${separateDelivery}`;
 }
 
 function readyForShipment(order) {
+  if (order.stage==='completed') return 'Заказ получен. Все 10 позиций оплачены и получены.';
+  if (order.stage==='settled') return 'Заказ полностью оплачен. 9 позиций готовы к отгрузке. Готовим десятую позицию — 4 тройника.';
   return `Первые ${order.originalInvoiceOrder.processedCount} позиций оплачены и готовы к отгрузке.`;
 }
 
@@ -50,6 +55,7 @@ function progress(order) {
 function topicReply(order, methodId, text) {
   const extra = order.proposal;
   if (extra && /^(что по тройнику|что с тройником|цена тройника|сколько стоит тройник|что с (10-й|десятой) позицией|(где |как |где можно )?(скачать )?(дополнительный|второй) счет)$/.test(text)) {
+    if (order.supplementInvoice.paymentStatus==='paid') return supplementSummary(order) + '\n' + readyForShipment(order) + ' Оба PDF доступны в разделе оплаченных счетов.';
     return supplementSummary(order) + '\nВ карточке счёта нажмите «' + invoiceDownloadLabel(order) + '».';
   }
   if (text === initialQuestion.toLowerCase() ||
@@ -62,6 +68,9 @@ function topicReply(order, methodId, text) {
     const quote = checkoutQuote(order, methodId);
     if (!quote) return 'Способ доставки можно выбрать, когда появятся подобранные товары.';
     const { method } = quote;
+    if (order.supplementInvoice?.paymentStatus==='paid') {
+      return readyForShipment(order) + ' Способ получения первых 9 позиций — ' + method.name + '. Доставка тройников в счета не входит.';
+    }
     const pickup = extra ? 'Товары готовы к самовывозу. Согласуйте получение с менеджером.'
       : 'Забрать товары можно после уведомления о готовности.';
     const delivery = method.name + ' — ' + (method.feeKopecks ? money(method.feeKopecks) : 'бесплатно') +
@@ -73,6 +82,7 @@ function topicReply(order, methodId, text) {
     return 'Заявка получена. Сроки отгрузки пока неизвестны. Покажем их после подбора товаров.';
   }
   if (extra && (shipping || /^((какой )?срок отгрузки тройника|когда (будет )?отгрузка тройника|когда (отправите|отгрузите) тройник)$/.test(text))) {
+    if (order.supplementInvoice.paymentStatus==='paid') return readyForShipment(order);
     return readyForShipment(order) + ` Отгрузка тройников — через ${extra.shippingEta.replace('-', '–')} дополнительного счёта № ${order.supplementInvoice.number}.`;
   }
   if (shipping && order.shippingGroups.length) {
@@ -85,6 +95,10 @@ function topicReply(order, methodId, text) {
       ? 'Счёт ещё не сформирован. Выберите доставку, нажмите «Скачать промежуточный счёт» и проверьте позиции перед скачиванием.'
       : 'Счёт пока не выставлен. Дождитесь первых предложений.';
     const quote = checkoutQuote(order, methodId);
+    if (order.supplementInvoice?.paymentStatus==='paid') {
+      return `Оба счёта оплачены на общую сумму ${money(quote.amount+order.supplementInvoice.totalKopecks)}. Счёт № ${order.invoice.number} — ${money(quote.amount)}. ` +
+        supplementSummary(order) + ' Доплачивать не нужно.';
+    }
     if (extra) {
       return `Счёт № ${order.invoice.number} за ${order.originalInvoiceOrder.processedCount} позиций на ${money(quote.amount)} оплачен. ` +
         `Товары готовы к отгрузке. Способ получения — ${quote.method.name}.\n\n${supplementSummary(order)}\n\nВсего за товары без доставки — ${money(order.totalKopecks)}.`;

@@ -7,6 +7,7 @@ export const methods = [
 
 // Доставка не входит в счётчик товарных позиций.
 export function invoiceDownloadLabel(order) {
+  if (order.supplementInvoice?.paymentStatus === 'paid') return 'Оплаченный дополнительный счёт';
   if (order.supplementInvoice) return 'Скачать дополнительный счёт на 1 позицию';
   if (!order.invoice) return '';
   if (order.paymentStatus === 'paid') return 'Оплаченный счёт';
@@ -44,6 +45,22 @@ export function matchedDemo(snapshot) {
       {shippingEta:readyEta,count:ready.length,totalKopecks:snapshot.totalKopecks,itemIds:ready.map(item=>item.id)},
       {shippingEta:proposal.shippingEta,count:1,totalKopecks:proposal.lineTotalKopecks,itemIds:[proposal.id]},
     ]};
+}
+
+// Сохраняем первый счёт и его способ получения. Доплата относится только к строке № 10.
+export function settledDemo(snapshot, stage) {
+  if (!['settled','completed'].includes(stage)) throw new RangeError('Неизвестный этап оплаты');
+  const order = matchedDemo(snapshot);
+  const completed = stage === 'completed';
+  const itemStatus = completed ? 'Получено' : 'Готовим к отгрузке';
+  const items = order.items.map(item=>(completed || item.separateOffer) ? {...item,shippingEta:itemStatus} : item);
+  const shippingGroups = completed
+    ? [{shippingEta:itemStatus,count:items.length,totalKopecks:order.totalKopecks,itemIds:items.map(i=>i.id)}]
+    : [order.shippingGroups[0],{...order.shippingGroups[1],shippingEta:itemStatus}];
+  return {...order,stage,items,shippingGroups,proposal:items.find(i=>i.separateOffer),
+    supplementInvoice:{...order.supplementInvoice,paymentStatus:'paid',filename:'invoice-paid-supplement.pdf'},
+    processingNote:completed ? 'Заказ получен. Все 10 позиций оплачены и получены.' :
+      'Заказ полностью оплачен. Девять позиций готовы к отгрузке, десятую готовим.'};
 }
 
 // Ветка демонстрации по запросу покупателя. Базовый снимок подбора остаётся без счёта.
