@@ -118,6 +118,8 @@ header {border-bottom:1px solid var(--line)}
 .status-panel,.invoice {display:flex;flex-direction:column;justify-content:space-between;min-width:0;border-radius:12px}
 .status-panel {border:1px solid var(--line);padding:22px 28px 15px;gap:14px}
 .status-panel h2 {font-size:1.5rem}
+.order-complete {display:flex;align-items:center;justify-content:space-between;gap:18px;flex:1}
+.completion-check {width:100px;height:100px;flex:none;margin-right:9%;color:#168447}
 .steps {list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;align-items:start}
 .next-action {margin-top:7px;font-size:.9rem;color:var(--muted)}
 .next-action span {display:inline-block;max-width:100%}
@@ -448,6 +450,8 @@ button:disabled {opacity:.62;cursor:wait}
   .shop-tools {grid-row:2;grid-column:1/-1;gap:14px}
 }
 @media(max-width:735px) {
+  .order-complete {flex-direction:column-reverse;gap:4px;text-align:center}
+  .completion-check {width:92px;height:92px;margin:0}
   .delivery {font-size:.8rem}
   .delivery .arrival {font-size:.75rem}
   .invoice-actions button {font-size:.84rem}
@@ -569,6 +573,7 @@ button:disabled {opacity:.62;cursor:wait}
   @keyframes enter {from {transform:translateY(9px);opacity:.5;filter:blur(2px)}}
 }
 @media print {
+  .completion-check {display:none}
   @page {size:A4 portrait;margin:12mm}
   :root {font-size:10pt}
   .wrap {width:100%}

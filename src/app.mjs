@@ -283,7 +283,6 @@ function progress() {
   const balanceDue = view.supplementInvoice?.paymentStatus === 'unpaid';
   const firstPaid = view.paymentStatus === 'paid';
   const settled = view.supplementInvoice?.paymentStatus === 'paid';
-  const completed = view.stage === 'completed';
   const payment = settled ? 'Оплачено полностью' : balanceDue ? 'Часть товаров не оплачена' : firstPaid ? 'Частично оплачено' : '';
   const steps = [
     {text:'Заявка принята', done:true, current:first},
@@ -291,8 +290,8 @@ function progress() {
       done:matched, current:!first && !matched},
     {text:'Оплата', done:firstPaid && !balanceDue, current:balanceDue, due:balanceDue,
       warn:firstPaid && !matched, note:payment},
-    {text:'Отгрузка', done:completed, current:settled, ready:!!view.proposal && !completed,
-      note:completed ? 'Заказ получен' : settled ? 'Готовим к отгрузке' : view.proposal ? 'Часть товаров готова к отгрузке' : ''}
+    {text:'Отгрузка', current:settled, ready:!!view.proposal,
+      note:settled ? 'Готовим к отгрузке' : view.proposal ? 'Часть товаров готова к отгрузке' : ''}
   ];
   const warning = `<span class="hint-anchor payment-warning">
     <button type="button" aria-label="Почему оплачена только часть товаров" aria-describedby="payment-hint">
@@ -320,11 +319,17 @@ function settledOverview() {
     <div><span>${safe(label)}</span><b>${price(amount)}</b></div>
     <a id="${id}" class="receipt download" href="./${safe(file)}" download="${safe(file)}">${icon('download')}Счёт № ${safe(number)} · PDF</a>
   </div>`;
+  const status = completed ? `<div class="order-complete">
+    <div><h2>Заказ получен</h2>
+      <p class="next-action">Вы получили все ${view.totalCount} позиций. Спасибо за покупку!</p></div>
+    <svg class="completion-check" viewBox="0 0 100 100" aria-hidden="true">
+      <path d="M8 51 36 79 92 21" fill="none" stroke="currentColor" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  </div>` : `<div><h2>Заказ полностью оплачен</h2>
+    <p class="next-action">9 позиций готовы к отгрузке. Готовим ещё 1 позицию — 4 тройника. Сообщим о готовности.</p></div>
+    ${progress()}`;
   $('overview').innerHTML = `<section class="status-panel" aria-label="Обработка заявки">
-    <div><h2>${completed ? 'Заказ получен' : 'Заказ полностью оплачен'}</h2>
-      <p class="next-action">${completed ? 'Вы получили все 10 позиций. Заказ завершён.' :
-        '9 позиций готовы к отгрузке. Готовим ещё 1 позицию — 4 тройника. Сообщим о готовности.'}</p></div>
-    ${progress()}
+    ${status}
     <div class="terms">${icon('box')}<span>Все 10 позиций без доставки <b>${price(view.totalKopecks)}</b></span></div>
     <div class="delivery" id="delivery">${icon('truck')}<span>Получение 9 позиций <b>${safe(quote.method.name)}</b>
       <span class="arrival">Доставка по второму счёту без доплаты</span></span></div>
