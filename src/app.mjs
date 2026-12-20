@@ -321,7 +321,7 @@ function overview() {
          ${picture(pending[0])}<span><b>Ещё подбираем</b>
          ${safe(pending[0].clientName)} · ${qty(pending[0])}</span>${icon('next')}</button>`
     : invoice && !pending.length ? '<p class="hint">Все товары вошли в счёт. Проверьте состав и реквизиты.</p>'
-    : `<p class="hint">${first ? 'Проверьте список и реквизиты. Дальше подберём товары и уточним цены у поставщиков.' :
+    : `<p class="hint">${first ? 'Дальше подберем товары и уточним цены, ожидайте, пожалуйста.' :
         'Сравните предложения. Уточняем цены и сроки по остальным позициям.'}</p>`;
   const amount = processedCount ? price(totalKopecks) : 'Цены уточняются';
   const quote = checkoutQuote(view,delivery.id);
