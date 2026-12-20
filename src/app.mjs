@@ -283,12 +283,23 @@ function progress() {
   const steps = [
     {text:'Получено', done:true, current:first},
     {text:'Подбор товаров', done:matched, current:!first && !matched},
-    {text:'Оплата', done:firstPaid && !balanceDue, current:balanceDue, due:balanceDue, note:payment},
-    {text:'Отгрузка', note:view.proposal ? 'Часть товаров готова к отгрузке' : ''}
+    {text:'Оплата', done:firstPaid && !balanceDue, current:balanceDue, due:balanceDue,
+      warn:firstPaid && !matched, note:payment},
+    {text:'Отгрузка', ready:!!view.proposal, note:view.proposal ? 'Часть товаров готова к отгрузке' : ''}
   ];
-  return `<ol class="steps" aria-label="Ход обработки">${steps.map(({text, done, current, due, note}) =>
-    `<li class="${done ? 'done' : due ? 'balance-due' : current ? 'current' : ''}" ${current?'aria-current="step"':''}>
-      <span class="dot">${done || due ? icon('check') : ''}</span>
+  const warning = `<span class="hint-anchor payment-warning">
+    <button type="button" aria-label="Почему оплачена только часть товаров" aria-describedby="payment-hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M10.4 3.8a1.85 1.85 0 0 1 3.2 0L22.2 19a1.8 1.8 0 0 1-1.6 2.7H3.4A1.8 1.8 0 0 1 1.8 19Z" fill="var(--notice-yellow)" stroke="currentColor" stroke-width="1.4"/>
+        <path d="M12 9v5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="12" cy="17.6" r="1.35" fill="currentColor"/>
+      </svg>
+    </button>
+    <span id="payment-hint" role="tooltip" hidden>Не все товары из заявки подобраны.</span>
+  </span>`;
+  return `<ol class="steps" aria-label="Ход обработки">${steps.map(({text, done, current, due, ready, warn, note}) =>
+    `<li class="${done ? 'done' : due ? 'balance-due' : ready ? 'ready' : current ? 'current' : ''}" ${current?'aria-current="step"':''}>
+      <span class="dot">${done ? icon('check') : ''}</span>${warn ? warning : ''}
       <span class="step-text">${text}</span>
       ${note ? `<span class="step-note">${note}</span>` : ''}
     </li>`).join('')}</ol>`;
@@ -364,6 +375,8 @@ function overview() {
         <div class="total">${amount}</div><p>Сумма появится после подбора товаров.</p>
         <div class="no-invoice">${icon('doc')}Счёт пока не выставлен</div>`}
     </section>`;
+  const warning = $('overview').querySelector('.payment-warning');
+  if (warning) attachHint(warning);
   if ($('terms')) $('terms').onclick=shipping;
   if (quote && !paid) $('delivery').onclick = chooseDelivery;
   if (invoice) {
@@ -509,7 +522,8 @@ $('demo').onclick = demo;
 function attachHint(anchor) {
   const trigger = anchor.querySelector('[aria-describedby]');
   const hint = anchor.querySelector('[role="tooltip"]');
-  hint.textContent = 'Предложение разработчика';
+  const interactive = anchor.classList.contains('payment-warning');
+  if (!hint.textContent) hint.textContent = 'Предложение разработчика';
   function reveal() {
     const rect = anchor.getBoundingClientRect();
     const bounds = anchor.closest('.wrap').getBoundingClientRect();
@@ -521,15 +535,21 @@ function attachHint(anchor) {
   }
   function dismiss() { hint.hidden = true; }
   anchor.onpointerenter = event => { if (event.pointerType !== 'touch') reveal(); };
-  anchor.onpointerleave = dismiss;
+  anchor.onpointerleave = event => { if (!interactive || event.pointerType !== 'touch') dismiss(); };
   trigger.onfocus = () => { if (trigger.matches(':focus-visible')) reveal(); };
   trigger.onblur = dismiss;
-  trigger.addEventListener('click',dismiss);
+  trigger.addEventListener('click', interactive ? event => {
+    if (event.detail && event.pointerType !== 'mouse' && !hint.hidden) dismiss();
+    else reveal();
+  } : dismiss);
 }
 function dismissHints() {
   for (const hint of document.querySelectorAll('.hint-anchor [role="tooltip"]:not([hidden])')) hint.hidden = true;
 }
 document.querySelectorAll('.hint-anchor').forEach(attachHint);
+document.addEventListener('pointerdown',event => {
+  if (!event.target.closest('.payment-warning') && $('payment-hint')) $('payment-hint').hidden = true;
+});
 document.addEventListener('keydown',event => { if (event.key === 'Escape') dismissHints(); });
 window.addEventListener('resize',dismissHints);
 $('manager').onclick = () => openChat({order:view,methodId:delivery.id,show,icon,history:chatHistory});
