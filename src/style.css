@@ -117,27 +117,24 @@ header {border-bottom:1px solid var(--line)}
 .status-panel,.invoice {display:flex;flex-direction:column;justify-content:space-between;min-width:0;border-radius:12px}
 .status-panel {border:1px solid var(--line);padding:22px 28px 15px;gap:14px}
 .status-panel h2 {font-size:1.5rem}
-.steps {list-style:none;display:grid;grid-template-columns:1fr 1.22fr max-content;padding:0}
+.steps {list-style:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:0;align-items:start}
 .next-action {margin-top:7px;font-size:.9rem;color:var(--muted)}
-.steps li {position:relative;display:flex;align-items:center;gap:9px;color:var(--muted);font-size:.87rem;font-weight:500;white-space:nowrap}
-.steps li:last-child {justify-content:flex-end}
-.steps li:not(:last-child)::after {content:"";height:2px;flex:1;min-width:10px;background:var(--line);margin:0 14px 0 5px}
-.steps li.done:not([aria-current])::after {background:var(--red)}
+.steps li {position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:7px;color:var(--muted);font-size:.87rem;font-weight:500;line-height:1.3}
+.steps li:not(:last-child)::after {content:"";position:absolute;top:11px;left:calc(50% + 18px);width:calc(100% - 36px);height:2px;background:var(--line)}
+.steps li.done:not([aria-current]):has(+ :is(.current,.balance-due,.done))::after {background:var(--red)}
 .dot {width:23px;height:23px;border-radius:50%;border:2px solid #d5d7db;display:grid;place-items:center;flex-shrink:0}
 .dot svg {width:16px;height:16px;stroke-width:2.8}
-.steps .done,.steps .current {color:var(--text)}
+.steps .done,.steps [aria-current] {color:var(--text)}
 .steps .done .dot {color:white;background:#168447;border-color:#168447}
 .steps [aria-current] {font-weight:650}
-.step-text {display:block;white-space:normal;line-height:1.3;text-wrap:balance}
-.steps li:last-child .step-text {max-width:17ch}
-.part-paid {display:flex;align-items:center;gap:5px;margin-top:4px;color:#13643a;font-size:.8rem;font-weight:550}
-.part-paid svg {border-radius:50%;color:white;background:#168447;width:16px;height:16px;stroke-width:3;padding:2px}
-.part-paid.balance-due {color:#b74b00}
-.part-paid.balance-due svg {background:#d65b00}
+.step-text,.step-note {text-wrap:balance}
+.step-note {margin-top:-3px;padding-inline:3px;color:var(--muted);font-size:.92em;font-weight:550}
+.done .step-note {color:#13643a}
+.balance-due .step-note {color:#b74b00}
+.balance-due .dot {color:white;background:#d65b00;border-color:#d65b00}
 .new-offer small {font-weight:400;margin-top:3px}
 .current .dot {border-color:var(--red)}
-.current .dot::before {content:"";width:11px;height:11px;background:var(--red);border-radius:50%}
-.steps li:nth-child(2).current .dot::before {background:#ffc400}
+.current .dot::before {content:"";width:11px;height:11px;background:#ffc400;border-radius:50%}
 .offer-card,.hint {background:var(--pale);border-radius:8px;min-height:78px}
 .offer-card {display:flex;gap:15px;width:100%;text-align:left;align-items:center;padding:8px 18px 8px 12px;font-size:.96rem;font-weight:550}
 .offer-card img {width:64px;height:64px}
@@ -359,9 +356,7 @@ button:disabled {opacity:.62;cursor:wait}
   #overview {gap:16px;grid-template-columns:1fr 345px}
   .status-panel {padding:22px}
   .invoice {padding:18px}
-  .steps {grid-template-columns:1fr 1.26fr max-content}
   .steps li {font-size:.79rem;gap:6px}
-  .steps li:not(:last-child)::after {margin-inline:2px 7px}
   .open-item {gap:8px;font-size:.87rem}
   .open-item img {width:50px;height:50px}
   th,td {padding-inline:6px}
@@ -395,10 +390,7 @@ button:disabled {opacity:.62;cursor:wait}
   #overview {grid-template-columns:1fr 300px;gap:14px}
   .status-panel {padding:19px;gap:16px}
   .status-panel h2 {font-size:1.2rem}
-  .steps {grid-template-columns:1fr 1fr 1fr;gap:0;align-items:start}
-  .steps li,.steps li:last-child {flex-direction:column;align-items:center;gap:7px;font-size:.79rem;white-space:normal;text-align:center;line-height:1.3}
-  .part-paid {justify-content:center;font-size:.74rem}
-  .steps li:not(:last-child)::after {display:block;position:absolute;top:11px;margin:0;width:calc(100% - 35px);left:calc(50% + 17.5px)}
+  .steps li {font-size:.79rem}
   .offer-card {gap:9px;padding:9px;font-size:.87rem}
   .offer-card img {width:50px;height:50px}
   .invoice {padding:16px}
@@ -501,7 +493,7 @@ button:disabled {opacity:.62;cursor:wait}
   #filters span {padding-inline:4px}
 }
 @media(max-width:389px) {
-  .part-paid {flex-direction:column;font-size:.7rem;gap:3px}
+  .step-note {font-size:.7rem;padding-inline:1px}
   .new-offer img {width:44px;height:44px}
   #store [data-icon] {display:none}
   .brand {font-size:.75rem;gap:4px}

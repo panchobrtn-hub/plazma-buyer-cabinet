@@ -278,18 +278,19 @@ function progress() {
   const first = view.stage === 'received';
   const matched = view.processedCount === view.totalCount;
   const balanceDue = view.supplementInvoice?.paymentStatus === 'unpaid';
-  const payment = view.paymentStatus === 'paid'
-    ? `<span class="part-paid${balanceDue ? ' balance-due' : ''}">${icon('check')}${balanceDue ? 'Часть товаров не оплачена' : 'Часть товаров оплачена'}</span>`
-    : '';
+  const firstPaid = view.paymentStatus === 'paid';
+  const payment = balanceDue ? 'Часть товаров не оплачена' : firstPaid ? 'Часть товаров оплачена' : '';
   const steps = [
-    {text:'Получена', done:true, current:first},
-    {text:'Подбор товаров', done:matched, current:!first && !matched, note:payment},
-    {text:view.proposal ? 'Часть товаров готова к отгрузке' : 'Подготовка к отгрузке', current:matched}
+    {text:'Получено', done:true, current:first},
+    {text:'Подбор товаров', done:matched, current:!first && !matched},
+    {text:'Оплата', done:firstPaid && !balanceDue, current:balanceDue, due:balanceDue, note:payment},
+    {text:'Отгрузка', note:view.proposal ? 'Часть товаров готова к отгрузке' : ''}
   ];
-  return `<ol class="steps" aria-label="Ход обработки">${steps.map(({text, done, current, note}) =>
-    `<li class="${done ? 'done' : current ? 'current' : ''}" ${current?'aria-current="step"':''}>
-      <span class="dot">${done ? icon('check') : ''}</span>
-      <span class="step-text">${text}${note ?? ''}</span>
+  return `<ol class="steps" aria-label="Ход обработки">${steps.map(({text, done, current, due, note}) =>
+    `<li class="${done ? 'done' : due ? 'balance-due' : current ? 'current' : ''}" ${current?'aria-current="step"':''}>
+      <span class="dot">${done || due ? icon('check') : ''}</span>
+      <span class="step-text">${text}</span>
+      ${note ? `<span class="step-note">${note}</span>` : ''}
     </li>`).join('')}</ol>`;
 }
 function overview() {
