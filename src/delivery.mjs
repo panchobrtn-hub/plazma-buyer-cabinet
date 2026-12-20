@@ -9,6 +9,7 @@ export const methods = [
 export function invoiceDownloadLabel(order) {
   if (order.supplementInvoice) return 'Скачать дополнительный счёт на 1 позицию';
   if (!order.invoice) return '';
+  if (order.paymentStatus === 'paid') return 'Оплаченный счёт';
   return order.processedCount < order.totalCount ? 'Скачать промежуточный счёт' : 'Скачать счёт';
 }
 

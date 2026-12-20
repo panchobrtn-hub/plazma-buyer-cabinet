@@ -90,11 +90,10 @@ function details() {
     ['ИНН',p.inn],['КПП',p.kpp],['Адрес',p.address],['Эл. почта',p.email]
   ])}<p class="note">${safe(p.note)}</p>`);
 }
-function updateNewsCount() {
-  const count = inbox.unread(view);
-  $('news-count').hidden = !count;
-  $('news-count').textContent = count ? String(count) : '';
-  $('news').setAttribute('aria-label','Уведомления по заявке' + (count ? '. Новых — ' + count : ''));
+function updateNewsIndicator() {
+  const hasUnread = inbox.unread(view) > 0;
+  $('news-count').hidden = !hasUnread;
+  $('news').setAttribute('aria-label',hasUnread ? 'Уведомления по заявке. Есть новые сообщения' : 'Уведомления по заявке');
 }
 function notifications() {
   const only = alerts.value === 'none';
@@ -123,7 +122,7 @@ function notifications() {
       : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
   }
   inbox.open(view);
-  updateNewsCount();
+  updateNewsIndicator();
   preview(only);
   $('channel').onchange=e=>{
     const saved=alerts.choose(e.target.value);
@@ -330,8 +329,8 @@ function overview() {
   const action = supplementInvoice ? '9 оплаченных позиций готовы к отгрузке. Скачайте дополнительный счёт на тройники.' :
     paid ? 'Готовим к отгрузке 9 оплаченных позиций. Сообщим, когда появится цена остальных позиций.' :
     'Подобрали 9 из 10 позиций. Выставили счет. <span>1 позиция еще подбирается.</span>';
-  const note = paid ? 'Тройник DN160/110 не входит в счёт. За него пока ничего платить не нужно.' :
-    'Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.';
+  const waitingAfterPayment = paid && !supplementInvoice && pending.length === 1;
+  const note = 'Тройник DN160/110 не входит в счёт. После подбора сумма заявки может измениться.';
   const primaryInvoice = supplementInvoice ?? invoice;
   const downloadPath = supplementInvoice?.filename ?? (quote && `invoice-${quote.variant}.pdf`);
   const downloadName = supplementInvoice ? supplementInvoice.number + '.pdf' : invoice && `${invoice.number}-${quote.variant}.pdf`;
@@ -361,8 +360,10 @@ function overview() {
     ${invoice ? `<div class="invoice-title">Счёт № ${safe(primaryInvoice.number)} ${paid && !supplementInvoice ?
       `<span class="tag paid">${icon('check')}Оплачен</span>` : '<span class="tag">Не оплачен</span>'}</div>
       ${totals}
-      ${pending.length ? `<p>${note}</p>` : ''}
-      <a class="primary download" href="./${safe(downloadPath)}" download="${safe(downloadName)}">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
+      ${waitingAfterPayment
+        ? '<div class="payment-wait" role="status">Пока что оплачивать нечего, ожидаем подбор 1 позиции</div>'
+        : pending.length ? `<p>${note}</p>` : ''}
+      <a class="${waitingAfterPayment ? 'receipt' : 'primary'} download" href="./${safe(downloadPath)}" download="${safe(downloadName)}">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
       <div class="invoice-actions">
         <button id="print-invoice" aria-label="Распечатать счёт">${icon('print')}Распечатать</button>
         <button id="share-invoice" aria-label="Поделиться счётом">${icon('share')}Поделиться</button>
@@ -397,7 +398,7 @@ function state(snapshot) {
   $('title').textContent = 'Заявка № ' + view.number;
   $('buyer-name').textContent = view.payer.name;
   $('news').disabled=false;
-  updateNewsCount();
+  updateNewsIndicator();
   $('orders').disabled=false;
   $('eta').replaceChildren(new Option('Все сроки отгрузки',''));
   view.shippingGroups.forEach((group,i) => $('eta').add(new Option(term(group),String(i))));
