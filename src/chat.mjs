@@ -62,11 +62,16 @@ function topicReply(order, methodId, text) {
     const quote = checkoutQuote(order, methodId);
     if (!quote) return 'Способ доставки можно выбрать, когда появятся подобранные товары.';
     const { method } = quote;
+    const pickup = extra ? 'Товары готовы к самовывозу. Согласуйте получение с менеджером.'
+      : 'Забрать товары можно после уведомления о готовности.';
     const delivery = method.name + ' — ' + (method.feeKopecks ? money(method.feeKopecks) : 'бесплатно') +
-      '. ' + (method.eta ? 'В пути ' + method.eta + ' после отгрузки.' : 'Забрать товары можно после уведомления о готовности.');
+      '. ' + (method.eta ? 'В пути ' + method.eta + ' после отгрузки.' : pickup);
     return extra ? `Способ получения ${order.originalInvoiceOrder.processedCount} оплаченных позиций зафиксирован. ${delivery} ${separateDelivery}` : delivery;
   }
   const shipping = /^(отгрузка|(какие )?сроки отгрузки|(какой )?срок отгрузки|когда (будет )?отгрузка|когда (отправите|отгрузите)( заказ| товар| товары)?)$/.test(text);
+  if (shipping && order.stage === 'received') {
+    return 'Заявка получена. Сроки отгрузки пока неизвестны. Покажем их после подбора товаров.';
+  }
   if (extra && (shipping || /^((какой )?срок отгрузки тройника|когда (будет )?отгрузка тройника|когда (отправите|отгрузите) тройник)$/.test(text))) {
     return readyForShipment(order) + ` Отгрузка тройников — через ${extra.shippingEta.replace('-', '–')} дополнительного счёта № ${order.supplementInvoice.number}.`;
   }
@@ -85,7 +90,7 @@ function topicReply(order, methodId, text) {
         `Товары готовы к отгрузке. Способ получения — ${quote.method.name}.\n\n${supplementSummary(order)}\n\nВсего за товары без доставки — ${money(order.totalKopecks)}.`;
     }
     return 'Счёт № ' + order.invoice.number + ' на ' + money(quote.amount) +
-      (order.paymentStatus === 'paid' ? ' оплачен.' : ' пока не оплачен.') + ' Способ получения — ' + quote.method.name + '.';
+      (order.paymentStatus === 'paid' ? ' оплачен. Сейчас доплачивать не нужно.' : ' пока не оплачен.') + ' Способ получения — ' + quote.method.name + '.';
   }
   return null;
 }
@@ -111,7 +116,7 @@ export function chatTurn(order, methodId, question, awaitingChoice = false, mana
   const known = waiting.filter(item => item.pendingReason?.trim() || item.expectedReplyAt?.trim());
   const details = known.length
     ? known.map(item => (waiting.length > 1 ? item.clientName + ' — ' : '') + reason(item)).join('\n')
-    : order.proposal ? 'У меня нет точного ответа на этот вопрос.' : unknownDelay;
+    : order.stage === 'received' || order.proposal ? 'У меня нет точного ответа на этот вопрос.' : unknownDelay;
   return {answer: details + '\n\nПозвать менеджера?', offerManager: true};
 }
 

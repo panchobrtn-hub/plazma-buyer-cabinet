@@ -7,6 +7,33 @@ import { projectOrder } from '../src/order.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json', import.meta.url)));
 
+test('До начала подбора бот не сообщает о задержке и не обещает дату отгрузки', () => {
+  const received = projectOrder(order,'received');
+  for (const question of ['Отгрузка', 'Когда отправите заказ?', 'Срок отгрузки']) {
+    const turn = chatTurn(received,'pickup',question);
+    assert.match(turn.answer,/Сроки отгрузки пока неизвестны.*после подбора/);
+    assert.ok(!turn.offerManager);
+  }
+  const unknown = chatTurn(received,'pickup','Кто ведёт заявку?');
+  assert.equal(unknown.offerManager,true);
+  assert.doesNotMatch(unknown.answer,/задержк/);
+});
+
+test('После оплаты ждём готовности, после подбора десятой позиции первые девять уже можно забрать', () => {
+  const issued = projectOrder(order);
+  const paid = paidDemo(issued);
+  const matched = matchedDemo(issued);
+  assert.match(orderReply(paid,'pickup','Сколько к оплате?'),/оплачен\. Сейчас доплачивать не нужно/);
+  assert.match(orderReply(paid,'pickup','Доставка'),/после уведомления/);
+  const pickup = orderReply(matched,'pickup','Самовывоз');
+  assert.match(pickup,/9 оплаченных позиций.*готовы к самовывозу.*Согласуйте получение/);
+  assert.doesNotMatch(pickup,/после уведомления/);
+  for (const method of ['express','cdek']) {
+    assert.doesNotMatch(orderReply(matched,method,'Доставка'),/самовывоз/);
+    assert.match(reply(matched,'Сколько к оплате?',method),/К оплате 2 000 ₽/);
+  }
+});
+
 test('После приглашения менеджера свободный вопрос открывает пояснение, готовые темы доступны', () => {
   const view = projectOrder(order);
   for (const pending of [true,false]) {

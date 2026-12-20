@@ -27,6 +27,8 @@ test('История обработки идёт от раннего событ�
     const log = timeline(view);
     assert.equal(log.length,count);
     assert.equal(log[0][0],'Заявка получена');
+    assert.match(log[0][1],/Сообщим, когда появятся предложения/);
+    assert.doesNotMatch(log[0][1],/проверьте|подтвердите/i);
     if (count>1) assert.equal(log[1][0],`Подобрано ${stage==='partial'?9:4} из 10`);
     if (!view.invoice) assert.doesNotMatch(JSON.stringify(log),/счёт|9 из 10|DN160/);
     else assert.equal(log.at(-1)[0],'Выставлен счёт № DEMO-853933');

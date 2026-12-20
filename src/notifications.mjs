@@ -13,7 +13,7 @@ export function timeline(order) {
       'К оплате 2 000 ₽ за тройники. Доставка согласуется отдельно. Первые девять позиций уже оплачены.','done']);
     return log;
   }
-  const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Проверьте реквизиты покупателя.`, 'done']];
+  const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Сообщим, когда появятся предложения.`, 'done']];
   const partial = order.processedCount < order.totalCount;
   const pendingTee = order.invoice && order.processedCount === 9 && order.totalCount === 10;
   if (order.processedCount) {
