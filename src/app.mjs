@@ -364,10 +364,10 @@ function overview() {
         ? '<div class="payment-wait" role="status">Пока что оплачивать нечего, ожидаем подбор 1 позиции</div>'
         : pending.length ? `<p>${note}</p>` : ''}
       <a class="${waitingAfterPayment ? 'receipt' : 'primary'} download" href="./${safe(downloadPath)}" download="${safe(downloadName)}">${icon('download')}<span>${invoiceDownloadLabel(view)}</span><span class="file-type">PDF</span></a>
-      <div class="invoice-actions">
+      ${waitingAfterPayment ? '' : `<div class="invoice-actions">
         <button id="print-invoice" aria-label="Распечатать счёт">${icon('print')}Распечатать</button>
         <button id="share-invoice" aria-label="Поделиться счётом">${icon('share')}Поделиться</button>
-      </div>
+      </div>`}
       ${supplementInvoice ? `<div class="settled-invoice">
         <div>Оплачено за 9 позиций <b>${price(quote.amount)}</b></div>
         <a id="paid-invoice" href="./invoice-${quote.variant}.pdf" download="${safe(invoice.number)}-${quote.variant}.pdf">${icon('download')}Счёт № ${safe(invoice.number)} · PDF</a>
@@ -381,7 +381,7 @@ function overview() {
   if (warning) attachHint(warning);
   if ($('terms')) $('terms').onclick=shipping;
   if (quote && !paid) $('delivery').onclick = chooseDelivery;
-  if (invoice) {
+  if (invoice && !waitingAfterPayment) {
     $('share-invoice').onclick = shareInvoice;
     $('print-invoice').onclick = () => {
       prepareInvoicePrint(view, quote);
