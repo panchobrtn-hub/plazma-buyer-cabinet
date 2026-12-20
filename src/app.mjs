@@ -433,6 +433,10 @@ function overview() {
 
 function state(snapshot) {
   view = snapshot;
+  const addItems = $('add-items');
+  addItems.disabled = view.stage==='settled' || view.stage==='completed';
+  addItems.closest('.hint-anchor').hidden = addItems.disabled;
+  $('add-items-hint').hidden = true;
   chatHistory.length = 0;
   $('title').textContent = 'Заявка № ' + view.number;
   $('buyer-name').textContent = view.payer.name;
