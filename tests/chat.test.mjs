@@ -64,7 +64,7 @@ test('Доступные сведения о сроке не заменяютс�
   const turn = chatTurn(view,'pickup','А когда станет известна цена?');
   assert.match(turn.answer,/22 декабря до 15:30/);
   assert.doesNotMatch(turn.answer,/9 из 10|пока не указаны/);
-  for (const topic of ['Уточнить по заказу','Что в подборе?','Счёт и оплата','Отгрузка','Доставка']) {
+  for (const topic of ['Уточнить по заказу','Какой статус заявки?','Что в подборе?','Счёт и оплата','Отгрузка','Доставка']) {
     assert.ok(!chatTurn(view,'pickup',topic).offerManager);
   }
 });
@@ -97,6 +97,15 @@ test('В начале подбора чат сообщает только изв
   assert.match(selecting, /\b6\b.{0,30}подб|подб.{0,30}\b6\b/i);
   for (const answer of [received, selecting]) {
     assert.doesNotMatch(answer, /\b9 из 10\b|131 ?786|DEMO-009/);
+  }
+});
+
+test('Вопрос о статусе заявки даёт сводку текущего этапа, включая оплату и отгрузку', () => {
+  const issued = projectOrder(order);
+  for (const view of [projectOrder(order,'received'),issued,paidDemo(issued),matchedDemo(issued)]) {
+    const status = reply(view,'Какой статус заявки?');
+    assert.equal(status,reply(view,'Уточнить по заказу'));
+    assert.ok(status.includes('Подобрано ' + view.processedCount + ' из 10'));
   }
 });
 

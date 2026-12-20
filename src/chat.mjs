@@ -131,7 +131,7 @@ export function openChat({ order, methodId, show, icon, history }) {
       <button type="button" class="primary" id="invite-manager">Да</button>
       <button type="button" id="wait-manager">Нет, подожду</button>
     </div>
-    <div class="chat-topics">${['Что в подборе?', 'Счёт и оплата', 'Отгрузка', 'Доставка'].map(topic =>
+    <div class="chat-topics">${['Какой статус заявки?', 'Счёт и оплата', 'Отгрузка', 'Доставка'].map(topic =>
       '<button type="button">' + topic + '</button>').join('')}</div>
     <form id="chat-form">
       <input id="manager-message" aria-label="Сообщение боту" maxlength="500" autocomplete="off" placeholder="Напишите вопрос">
