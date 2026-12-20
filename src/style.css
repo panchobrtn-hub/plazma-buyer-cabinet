@@ -54,7 +54,7 @@ header {border-bottom:1px solid var(--line)}
 .section-head,.heading,.subtotal,.dialog-head,.product {display:flex;align-items:center}
 .mast {gap:clamp(16px,2vw,35px);padding-block:21px}
 .brand {gap:6px;font-size:.99rem;font-weight:900;letter-spacing:.005em;line-height:1.1;white-space:nowrap}
-.brand small {margin-top:3px;color:#313131;font-size:.655rem;font-weight:650;letter-spacing:.085em}
+.brand small {margin-top:3px;color:#313131;font-size:.6875rem;font-weight:650;letter-spacing:.02em}
 .primary {background:var(--action);color:white;font-weight:650;justify-content:center;gap:12px;border-radius:8px;min-height:47px;padding:10px 23px}
 .primary:hover {background:var(--deep)}
 .shop-tools {display:flex;flex:1;gap:inherit;min-width:0}
@@ -465,7 +465,6 @@ button:disabled {opacity:.62;cursor:wait}
   .head-action > :last-child {display:none}
   .brand {font-size:.86rem}
   .brand img {width:32px;height:32px}
-  .brand small {font-size:.57rem}
   .shop-tools {grid-row:2;grid-column:1/-1;gap:8px}
   #store {padding-inline:10px;gap:6px;min-height:42px;font-size:.81rem}
   #store svg {height:18px;width:18px}
@@ -486,7 +485,8 @@ button:disabled {opacity:.62;cursor:wait}
   .status-panel {padding:16px;gap:12px}
   .terms {font-size:.8rem;min-height:42px}
   .steps {max-width:420px;width:100%;margin:auto}
-  .steps li,.steps li:last-child {font-size:.73rem}
+  .steps li,.steps li:last-child {font-size:.75rem}
+  .step-note {font-size:.75rem;padding-inline:0}
   .next-action {font-size:.82rem}
   .offer-card {min-height:62px}
   .invoice {padding:17px 18px 14px}
@@ -522,11 +522,9 @@ button:disabled {opacity:.62;cursor:wait}
   #filters span {padding-inline:4px}
 }
 @media(max-width:389px) {
-  .step-note {font-size:.7rem;padding-inline:1px}
   .new-offer img {width:44px;height:44px}
   #store [data-icon] {display:none}
   .brand {font-size:.75rem;gap:4px}
-  .brand small {font-size:.49rem}
   .brand img {width:27px;height:27px}
   .delivery {font-size:.76rem;gap:6px}
   .invoice-actions button {font-size:.76rem;gap:4px}
@@ -545,7 +543,6 @@ button:disabled {opacity:.62;cursor:wait}
   .invoice-title {font-size:.81rem}
   .section-head {flex-wrap:wrap;gap:10px}
   .section-head h2 {font-size:1rem}
-  .steps li,.steps li:last-child {font-size:.7rem}
   #filters {gap:0 11px}
   #filters button {font-size:.8rem}
   .pager {font-size:.78rem}
