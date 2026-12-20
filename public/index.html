@@ -61,10 +61,11 @@
           </div>
           <button class="customer" id="buyer"><span id="buyer-name"></span><span data-icon="next"></span></button>
         </div>
-        <div class="demo-panel">
-          <small id="demo-note">В кабинете покупателя этого блока не будет</small>
+        <div class="demo-panel hint-anchor">
+          <button type="button" id="demo-note" aria-describedby="demo-hint">Этапы демо</button>
+          <span id="demo-hint" role="tooltip" hidden>В кабинете покупателя этого блока не будет</span>
           <button class="stage-arrow" id="stage-prev" data-icon="up" aria-label="Предыдущий этап" disabled></button>
-          <button class="demo" id="demo" aria-describedby="demo-note" aria-haspopup="dialog" title="Выбрать этап заявки"><span id="stage-name"></span><span data-icon="down"></span></button>
+          <button class="demo" id="demo" aria-describedby="demo-hint" aria-haspopup="dialog"><span id="stage-name"></span><span data-icon="down"></span></button>
           <button class="stage-arrow" id="stage-next" data-icon="up" aria-label="Следующий этап" disabled></button>
           <small id="stage-error" role="alert"></small>
         </div>

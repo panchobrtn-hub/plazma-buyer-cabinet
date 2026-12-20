@@ -525,13 +525,14 @@ $('demo').onclick = demo;
 function attachHint(anchor) {
   const trigger = anchor.querySelector('[aria-describedby]');
   const hint = anchor.querySelector('[role="tooltip"]');
-  const interactive = anchor.classList.contains('payment-warning');
+  const interactive = anchor.matches('.payment-warning,.demo-panel');
   if (!hint.textContent) hint.textContent = 'Предложение разработчика';
   function reveal() {
     const rect = anchor.getBoundingClientRect();
     const bounds = anchor.closest('.wrap').getBoundingClientRect();
     hint.hidden = false;
-    hint.classList.toggle('below',rect.top < hint.offsetHeight + 12);
+    const stackedDemo = hint.id === 'demo-hint' && window.matchMedia('(max-width:735px)').matches;
+    hint.classList.toggle('below',stackedDemo || rect.top < hint.offsetHeight + 12);
     const center = rect.left + (rect.width - hint.offsetWidth) / 2;
     const left = Math.max(bounds.left+1,Math.min(center,bounds.right - hint.offsetWidth - 1));
     hint.style.left = (left - rect.left) + 'px';
@@ -552,6 +553,7 @@ function dismissHints() {
 document.querySelectorAll('.hint-anchor').forEach(attachHint);
 document.addEventListener('pointerdown',event => {
   if (!event.target.closest('.payment-warning') && $('payment-hint')) $('payment-hint').hidden = true;
+  if (!event.target.closest('#demo-note,#demo-hint')) $('demo-hint').hidden = true;
 });
 document.addEventListener('keydown',event => { if (event.key === 'Escape') dismissHints(); });
 window.addEventListener('resize',dismissHints);
