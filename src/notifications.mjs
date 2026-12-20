@@ -4,40 +4,66 @@ export const channels = new Map([
   ['vk', 'ВКонтакте'], ['whatsapp', 'WhatsApp'], ['max', 'MAX'],
 ]);
 
-export function timeline(order) {
+function notificationBatches(order) {
+  // Состав первого счёта остаётся прежним, но состояние подбора берём из всей заявки.
+  const selectionOpen = order.processedCount < order.totalCount;
+  const batches = firstEvents(order.originalInvoiceOrder ?? order, selectionOpen);
   if (order.originalInvoiceOrder) {
-    const log = timeline(order.originalInvoiceOrder);
-    log.push(['9 позиций готовы к отгрузке','Все товары из оплаченного счёта готовы. Согласуйте получение с менеджером.','done']);
-    log.push(['Подобрано 10 из 10','Тройник DN160/110 — 4 шт. по 500 ₽. Отгрузка через 3–4 рабочих дня после оплаты.','done']);
-    log.push([`Выставлен дополнительный счёт № ${order.supplementInvoice.number}`,
-      'К оплате 2 000 ₽ за тройники. Доставка согласуется отдельно. Первые девять позиций уже оплачены.','done']);
-    if (order.supplementInvoice.paymentStatus==='paid') {
-      log.push([`Счёт № ${order.supplementInvoice.number} оплачен`,
-        'Получили 2 000 ₽ за тройники. Все 10 позиций оплачены. Готовим к отгрузке последнюю позицию.','done']);
+    const paid = order.supplementInvoice.paymentStatus==='paid';
+    batches.push([
+      ['9 позиций готовы к отгрузке','Подтверждена готовность всех товаров из первого счёта.','done'],
+      ['Подобрано 10 из 10','Тройник DN160/110 — 4 шт. по 500 ₽. Срок отгрузки по предложению — 3–4 рабочих дня после оплаты.','done'],
+      [`Выставлен дополнительный счёт № ${order.supplementInvoice.number}`,
+        paid ? 'Сумма за последнюю позицию — 2 000 ₽.' :
+          'К оплате 2 000 ₽ за тройники. Доставка согласуется отдельно. Первые девять позиций уже оплачены.','done']
+    ]);
+    if (paid) {
+      batches.push([[`Счёт № ${order.supplementInvoice.number} оплачен`,
+        'Получили 2 000 ₽ за последнюю позицию. Все 10 позиций оплачены. Доставка учтена без доплаты.','done']]);
     }
-    if (order.stage==='completed') log.push(['Заказ получен','Вы получили все 10 позиций. Заказ завершён.','done']);
-    return log;
+    if (order.stage==='completed') batches.push([['Заказ получен','Вы получили все 10 позиций. Заказ завершён.','done']]);
   }
-  const log = [['Заявка получена', `В списке ${order.totalCount} позиций. Сообщим, когда появятся предложения.`, 'done']];
-  const partial = order.processedCount < order.totalCount;
-  const pendingTee = order.invoice && order.processedCount === 9 && order.totalCount === 10;
+  return batches;
+}
+
+function firstEvents(order, selectionOpen) {
+  const receipt = order.processedCount ? `Приняли заявку на ${order.totalCount} позиций.`
+    : `В списке ${order.totalCount} позиций. Сообщим, когда появятся предложения.`;
+  const batches = [[['Заявка получена', receipt, 'done']]];
+  const selection = [];
+  const pendingTee = selectionOpen && order.invoice && order.processedCount === 9 && order.totalCount === 10;
   if (order.processedCount) {
-    const detail = pendingTee ? 'По тройнику DN160/110 ждём цену и срок отгрузки.'
-      : 'Сравните предложения со своим списком.' + (partial ? ' Подбор продолжается.' : '');
-    log.push([`Подобрано ${order.processedCount} из ${order.totalCount}`,
-      detail, partial ? 'partial' : 'done']);
+    const detail = !selectionOpen ? 'Подтвердили цены и сроки отгрузки для этих позиций.'
+      : pendingTee ? 'По тройнику DN160/110 ждём цену и срок отгрузки.'
+      : 'Сравните предложения со своим списком. Подбор продолжается.';
+    selection.push([`Подобрано ${order.processedCount} из ${order.totalCount}`,
+      detail, selectionOpen ? 'partial' : 'done']);
+    batches.push(selection);
   }
   if (order.invoice) {
     const positions = `${order.processedCount} ${order.processedCount===4?'позиции':'позиций'}`;
-    log.push([`Выставлен счёт № ${order.invoice.number}`,
-      `В него вошли ${positions}. Скачайте учебный PDF в карточке счёта.`, 'done']);
+    selection.push([`Выставлен счёт № ${order.invoice.number}`,
+      `В него вошли ${positions}. PDF доступен в карточке счёта.`, 'done']);
     if (order.paymentStatus === 'paid') {
-      const pending = pendingTee ? ' Тройник ещё подбираем.' : partial ? ' Подбор остальных товаров продолжается.' : '';
-      log.push([`Счёт № ${order.invoice.number} оплачен`,
-        `Оплата получена за ${positions}. Готовим товары к отгрузке.${pending}`, 'done']);
+      const pending = pendingTee ? ' Тройник ещё подбираем.' : selectionOpen ? ' Подбор остальных товаров продолжается.' : '';
+      batches.push([[`Счёт № ${order.invoice.number} оплачен`,
+        `Оплата получена за ${positions}.` + (selectionOpen ? ' Готовим товары к отгрузке.' + pending : ''), 'done']]);
     }
   }
-  return log;
+  return batches;
+}
+
+export function timeline(order) {
+  return notificationBatches(order).flat();
+}
+
+// При прямом выборе этапа в демо предыдущая история уже просмотрена.
+// Границу фиксируем при открытии, до снятия точки на колокольчике.
+export function notificationSections(order, unread) {
+  const batches = notificationBatches(order);
+  const split = Math.min(unread,batches.at(-1).length);
+  const rows = batches.flat().reverse();
+  return {fresh:rows.slice(0,split),seen:rows.slice(split)};
 }
 
 // Журнал строится по ходу обработки, в кабинете последнее событие идёт первым.

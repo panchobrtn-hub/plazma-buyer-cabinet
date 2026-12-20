@@ -1,4 +1,4 @@
-import { channels, preference, recentNotifications, notificationInbox } from './notifications.mjs';
+import { channels, preference, notificationSections, notificationInbox } from './notifications.mjs';
 import { paginate, pageNumbers } from './pagination.mjs';
 import { normalize, attachCompletion } from './search.mjs';
 import { methods, checkoutQuote, selectedDelivery, invoiceDownloadLabel, positionLabel, paidDemo, matchedDemo, settledDemo } from './delivery.mjs';
@@ -98,13 +98,18 @@ function updateNewsIndicator() {
   $('news').setAttribute('aria-label',hasUnread ? 'Уведомления по заявке. Есть новые сообщения' : 'Уведомления по заявке');
 }
 function notifications() {
+  const {fresh,seen} = notificationSections(view,inbox.unread(view));
+  const list = (rows,label) => `<ol aria-label="${label}">${rows.map(([title,body,status]) =>
+    `<li data-status="${status}"><span class="sr">${status==='partial'?'Этап выполнен частично.':'Этап выполнен.'}</span>
+      <b>${safe(title)}</b><small>${safe(body)}</small></li>`).join('')}</ol>`;
   const only = alerts.value === 'none';
   const pending = view.invoice && view.processedCount === view.totalCount - 1;
   const installable = !window.matchMedia('(display-mode: standalone)').matches;
   show('Уведомления', `<small>Заявка № ${safe(view.number)} · В кабинете</small>
-    <ol class="updates">${recentNotifications(view).map(([title,body,status]) =>
-      `<li data-status="${status}"><span class="sr">${status==='partial'?'Этап выполнен частично.':'Этап выполнен.'}</span>
-        <b>${safe(title)}</b><small>${safe(body)}</small></li>`).join('')}</ol>
+    <div class="updates">
+      ${fresh.length ? list(fresh,'Новые') : ''}
+      ${seen.length ? `<h3 class="viewed-divider">Просмотренные</h3>${list(seen,'Просмотренные')}` : ''}
+    </div>
     <label class="channel" for="channel">Куда ещё сообщать об изменениях?</label>
     <select id="channel">${Array.from(channels, ([key,label]) =>
       `<option value="${key}" ${alerts.value===key?'selected':''}>${label}</option>`).join('')}</select>
@@ -117,13 +122,14 @@ function notifications() {
       <button class="demo" id="install" ${installPrompt?'':'hidden'}>Установить приложение</button>
     </details>` : ''}`);
   function preview(internal) {
-    $('example-label').textContent='Пример следующего сообщения · '+(internal?'В кабинете':channels.get(alerts.value));
+    const completed = view.stage==='completed';
+    $('example-label').textContent=(completed ? 'Пример итогового сообщения · ' : 'Пример следующего сообщения · ')+(internal?'В кабинете':channels.get(alerts.value));
     $('example-text').textContent=internal
-      ? (view.stage==='completed' ? 'Новая заявка принята. Сообщим, когда появятся предложения.'
+      ? (completed ? 'Заказ получен. Спасибо за покупку!'
         : view.stage==='settled' ? 'Все 10 позиций готовы к отгрузке.'
         : view.supplementInvoice ? 'Согласован способ доставки тройников. Проверьте условия в кабинете.'
         : pending ? 'Тройник DN160/110 подобран. Проверьте цену и срок отгрузки.' : 'Есть новые предложения. Сравните их со своим списком.')
-      : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
+      : completed ? 'Заказ завершён. Документы доступны в кабинете.' : 'Ваша заявка обновилась. Откройте кабинет, чтобы проверить изменения.';
   }
   inbox.open(view);
   updateNewsIndicator();

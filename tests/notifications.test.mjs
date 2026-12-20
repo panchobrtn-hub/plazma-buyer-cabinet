@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
-import { timeline, recentNotifications, channels, preference, notificationInbox } from '../src/notifications.mjs';
+import { timeline, recentNotifications, notificationSections, channels, preference, notificationInbox } from '../src/notifications.mjs';
 import { projectOrder } from '../src/order.mjs';
-import { issueSelection, paidDemo, matchedDemo } from '../src/delivery.mjs';
+import { issueSelection, paidDemo, matchedDemo, settledDemo } from '../src/delivery.mjs';
 
 const order = JSON.parse(readFileSync(new URL('../public/order.json',import.meta.url)));
 test('Уведомления идут от новых к ранним, цвета и исходная история сохраняются',()=>{
@@ -27,7 +27,8 @@ test('История обработки идёт от раннего событ�
     const log = timeline(view);
     assert.equal(log.length,count);
     assert.equal(log[0][0],'Заявка получена');
-    assert.match(log[0][1],/Сообщим, когда появятся предложения/);
+    if (stage==='received') assert.match(log[0][1],/Сообщим, когда появятся предложения/);
+    else assert.equal(log[0][1],'Приняли заявку на 10 позиций.');
     assert.doesNotMatch(log[0][1],/проверьте|подтвердите/i);
     if (count>1) assert.equal(log[1][0],`Подобрано ${stage==='partial'?9:4} из 10`);
     if (!view.invoice) assert.doesNotMatch(JSON.stringify(log),/счёт|9 из 10|DN160/);
@@ -94,7 +95,10 @@ test('Новая цена и готовность к отгрузке добав
   const paid=paidDemo(snapshot);
   const matched=matchedDemo(snapshot);
   const events=timeline(matched);
-  assert.deepEqual(events.slice(0,4),timeline(paid));
+  assert.deepEqual(events.slice(0,4).map(row=>row[0]),timeline(paid).map(row=>row[0]));
+  assert.deepEqual(events.slice(0,4).map(row=>row[2]),['done','done','done','done']);
+  assert.equal(timeline(paid)[1][2],'partial');
+  assert.doesNotMatch(JSON.stringify(events),/ждём цену|ещё подбираем|Готовим товары/);
   assert.deepEqual(events.slice(4).map(([title,,state])=>[title,state]),
     [['9 позиций готовы к отгрузке','done'],['Подобрано 10 из 10','done'],
       ['Выставлен дополнительный счёт № DEMO-853933-2','done']]);
@@ -107,6 +111,35 @@ test('Новая цена и готовность к отгрузке добав
   assert.equal(inbox.unread(matched),0);
   assert.equal(inbox.unread(paid),0);
   assert.equal(inbox.unread(matched),3);
+});
+
+test('На каждом этапе отделены события этого этапа. Повторное открытие не повторяет новые',()=>{
+  const issued=projectOrder(order);
+  const stages=[projectOrder(order,'received'),issued,paidDemo(issued),matchedDemo(issued),settledDemo(issued,'settled'),settledDemo(issued,'completed')];
+  const inbox=notificationInbox();
+  for (const [index,snapshot] of stages.entries()) {
+    const {fresh,seen}=notificationSections(snapshot,inbox.unread(snapshot));
+    assert.equal(fresh.length,[1,2,1,3,1,1][index]);
+    assert.equal(seen.length,[0,1,3,4,7,8][index]);
+    assert.deepEqual([...fresh,...seen],recentNotifications(snapshot));
+    if(index) assert.deepEqual(seen.map(row=>row[0]),recentNotifications(stages[index-1]).map(row=>row[0]));
+    const partial=recentNotifications(snapshot).filter(row=>row[2]==='partial');
+    assert.deepEqual(partial.map(row=>row[0]),index===1||index===2 ? ['Подобрано 9 из 10'] : []);
+    inbox.open(snapshot);
+    assert.deepEqual(notificationSections(snapshot,inbox.unread(snapshot)),{fresh:[],seen:recentNotifications(snapshot)});
+  }
+  for(const snapshot of stages.reverse()){
+    assert.deepEqual(notificationSections(snapshot,inbox.unread(snapshot)).fresh,[]);
+  }
+});
+
+test('При прямом переходе на получение восемь предыдущих событий в истории, нет старых призывов к оплате',()=>{
+  const completed=settledDemo(projectOrder(order),'completed');
+  const {fresh,seen}=notificationSections(completed,notificationInbox().unread(completed));
+  assert.deepEqual(fresh.map(row=>row[0]),['Заказ получен']);
+  assert.equal(seen.length,8);
+  assert.ok(seen.every(row=>row[2]==='done'));
+  assert.doesNotMatch(JSON.stringify(seen),/К оплате|согласуйте|ждём|подбираем|готовим|сообщим|согласуется отдельно/i);
 });
 
 test('В хранилище только код одного канала, отключение удаляет настройку', () => {

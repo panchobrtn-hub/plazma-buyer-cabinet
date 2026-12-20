@@ -166,7 +166,12 @@ header {border-bottom:1px solid var(--line)}
 button.delivery:hover b,button.delivery:hover {color:var(--deep)}
 .delivery:hover .change {text-decoration:underline;text-underline-offset:3px}
 .text-link {font-weight:550;margin-top:10px}
-.updates {padding:0;margin:10px 0 20px;list-style:none}
+.updates {margin:10px 0 20px}
+.updates ol {padding:0;list-style:none}
+#content .viewed-divider {display:flex;align-items:center;gap:12px;margin:12px 0 6px;
+  font-size:.81rem;font-weight:550;color:var(--muted)}
+.viewed-divider::before,.viewed-divider::after {content:"";height:1px;background:#d6d9de;flex:1}
+.viewed-divider + ol b {font-weight:500;color:#50545c}
 .updates li {position:relative;padding:10px 0 10px 21px;font-size:.9rem}
 .updates li::before {content:"";position:absolute;left:0;top:16px;background:#169452;width:10px;height:10px;border-radius:50%}
 .updates li[data-status="partial"]::before {background:var(--notice-yellow);box-shadow:inset 0 0 0 1px #493c0e66}
